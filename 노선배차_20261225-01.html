@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>노선 배차 (20261225-01)</title>
+<!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ── 화면 모양(색, 크기) ── */
+body{font-family:"맑은 고딕",sans-serif;margin:12px;font-size:13px;color:#111;background:#fff}
+h1{font-size:19px;margin:0 0 8px} h1 small{font-size:12px;color:#666}
+button,select,input{font:inherit;padding:4px 8px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.on{background:#1f4e8c;color:#fff}
+.hide{display:none}
+table{border-collapse:collapse}
+td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap}
+/* 메인시트: 위 머리글과 왼쪽 이름 칸이 고정됩니다 */
+#mainBox{overflow:auto;max-height:78vh;border:1px solid #888}
+#main{border-collapse:separate;border-spacing:0}
+#main td,#main th{border-width:0 1px 1px 0;background:#fff;min-width:30px;height:22px}
+#main thead th{position:sticky;top:0;background:#eef;z-index:2}
+#main thead tr:nth-child(2) th{top:24px}
+#main thead tr:nth-child(3) th{top:48px}
+#main .f1,#main .f2,#main .f3{position:sticky;z-index:1}
+#main .f1{left:0;min-width:36px}#main .f2{left:45px;min-width:46px}#main .f3{left:100px;min-width:70px}
+#main thead .f1,#main thead .f2,#main thead .f3{z-index:3}
+#main td.d{cursor:pointer}
+#main .sat{color:#0b51c1}#main .sun{color:#c00}
+#main td.prev{background:#eee}
+#main tr.sup th{background:#fff2b8;text-align:left}
+#main td.off{background:#dcecf0}
+#main td.over{background:#ff9d9d}
+/* 배차일보: 인쇄용 양식 */
+#sheet{width:750px}
+/* 칸 너비를 고정합니다. 특이사항 칸이 가장 넓습니다 */
+#sheet table.list{table-layout:fixed}
+#sheet table{width:100%;margin-bottom:10px}
+#sheet td,#sheet th{height:23px}
+#sheet select{border:0;padding:0;background:transparent;text-align:center;appearance:none}
+#sheet input{border:0;width:100%;text-align:center;padding:0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px}
+.sign td{width:60px}.sign tr:last-child td{height:44px}
+#main td[data-f]{cursor:pointer}
+body{padding-bottom:56px}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;background:#e8e8e8;border-top:1px solid #999;padding:0 6px 4px}
+#tabs button{white-space:nowrap;border:1px solid #999;border-top:0;background:#ddd;border-radius:0 0 6px 6px;margin-right:2px;cursor:pointer}
+#tabs button.on{background:#fff;color:#1a6b2f;font-weight:bold}
+#mainBox{max-height:68vh!important}
+#msg{white-space:pre-line;color:#b00;margin:6px 0}
+@media print{ /* 인쇄할 때는 일보만 나오게 합니다 */
+ h1,.bar,#msg,#viewMain,#tabs,.noprint{display:none!important}
+ body{margin:0;padding:0}
+ #sheet{width:100%}
+ #sheet col.x{display:none}
+ #sheet{box-sizing:border-box;padding-right:2px}
+}
+</style>
+<!-- 인쇄 여백: 위 여백 숫자는 화면의 "위 여백" 칸에서 바꿉니다 -->
+<style id="page">@page{size:A4;margin:35mm 10mm 10mm}</style>
+</head>
+<body>
+<h1>노선 배차 <small>버전 20261225-01 (시험용)</small></h1>
+<div class="bar">
+ <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx"></label>
+ <button id="tabMain" class="on">메인시트</button>
+ <button id="tabDay">배차일보</button>
+ <button id="undo">↶ 되돌리기</button>
+ <button id="backup">백업 저장</button>
+ <label>백업 불러오기 <input type="file" id="restore" accept=".json"></label>
+</div>
+<div class="bar" id="routes"></div>
+<div id="msg"></div>
+<div id="viewMain"><div id="mainBox"><table id="main"></table></div>
+<div class="bar"><button id="addMan">＋ 기사 추가</button></div>
+<p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 기사명을 지우면 삭제합니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 마우스 오른쪽 단추로 누르면 칠하기/지우기). 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달.</p></div>
+<div id="viewDay" class="hide">
+ <div class="bar">
+  <label>날짜 <input type="date" id="date"></label>
+  <select id="type"><option>평일</option><option>토요일</option><option>공휴일</option></select>
+  <button id="make">② 일보 만들기</button>
+  <select id="step"><option value="1">1칸</option><option value="2">2칸</option><option value="3">3칸</option><option value="4">4칸</option></select>
+  <button id="up">③ 순번 올리기</button>
+  <button id="save">④ 저장</button>
+  <button id="print">⑤ 인쇄</button>
+  <label>위 여백 <input type="number" id="gap" min="10" max="50" value="35" style="width:60px">mm</label>
+ </div>
+ <div id="sheet"></div>
+</div>
+
+<!-- 엑셀처럼 화면 아래에 붙는 시트 탭 -->
+<div id="tabs"></div>
+
+<script id="core">
+/* ───── 계산 규칙 (화면과 상관없는 부분) ───── */
+const 요일 = ['일','월','화','수','목','금','토'];
+
+// 근무로 치는 표시: A, P, ㄱ(휴무일 근무), 0.5(1회차만)
+function 근무인가(v){ return ['A','P','ㄱ','0.5'].includes(String(v).trim()); }
+
+// 엑셀의 날짜 숫자를 "2026-12-23" 글자로 바꿉니다
+function 날짜글(n){ return new Date(Math.round((n-25569)*86400000)).toISOString().slice(0,10); }
+// 시각이 숫자로 들어 있으면 "04:35" 모양으로 바꿉니다
+function 시각(v){
+  if(typeof v!=='number') return v==null?'':String(v);
+  const m=Math.round(v*1440);
+  return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+}
+
+// 엑셀 파일에서 메인시트와 날짜별 일보를 읽습니다
+function 엑셀읽기(wb, X){
+  const 칸 = (ws,r,c)=>{ const x=ws[X.utils.encode_cell({r:r-1,c:c-1})]; return x?x.v:undefined; };
+  const 일보 = {};
+  wb.SheetNames.filter(n=>/^\d+월\s*\d+일/.test(n)).forEach(n=>{
+    const ws=wb.Sheets[n], d=칸(ws,3,5);
+    if(typeof d!=='number') return;
+    // A열 "구분" 또는 B열 "NO" 가 있는 줄이 머리글(오전, 오후), 그 2줄 아래부터 자료
+    const 머리=[]; for(let r=4;r<=80;r++) if(String(칸(ws,r,1)??'').trim()==='구분'||String(칸(ws,r,2)??'').trim()==='NO') 머리.push(r);
+    if(머리.length<2) return;
+    const [m1,m2]=머리;
+    const 구간=(from,to)=>{ const a=[];
+      for(let r=from;r<=to;r++){ if(!칸(ws,r,3)) continue;
+        a.push({차:String(칸(ws,r,3)), 이름:칸(ws,r,4)||'', 시간:[5,6,7].map(c=>시각(칸(ws,r,c))), 비고:칸(ws,r,8)||''}); }
+      return a; };
+    const 오전=구간(m1+2,m2-1), 오후=구간(m2+2,m2+20);
+    // 오전 마지막 차 아래의 예비차량 줄
+    let 예비=''; for(let r=m1+2;r<m2;r++){ const t=칸(ws,r,5); if(!칸(ws,r,3)&&t){예비=String(t);break;} }
+    일보[날짜글(d)]={오전,오후,예비,원래이름:n};
+  });
+  // 평일 최대 대수보다 많이 적은 평일은 공휴일로 봅니다
+  const 요=d=>new Date(d).getUTCDay();
+  const 최대=Math.max(0,...Object.keys(일보).filter(d=>요(d)>0&&요(d)<6).map(d=>일보[d].오전.length));
+  Object.entries(일보).forEach(([d,x])=>{ x.종류= 요(d)===0||(요(d)!==6&&x.오전.length<최대*0.9)?'공휴일':요(d)===6?'토요일':'평일'; });
+
+  // 메인시트: "5번_12월", "5-2번_01월" 같은 이름 (여러 개면 마지막 것)
+  const 시트명=wb.SheetNames.filter(n=>/번.*_\s*\d+월/.test(n)).pop();
+  if(!시트명||!Object.keys(일보).length) throw new Error('"○○번_○○월" 시트나 날짜 시트를 찾지 못했습니다.');
+  const ws=wb.Sheets[시트명];
+  const 노선=시트명.split('_')[0].trim();
+  const 월=Number(시트명.match(/_\s*(\d+)월/)[1])-1;
+  const 끝날=new Date(Object.keys(일보).sort().pop());
+  const 년=끝날.getUTCFullYear()+(끝날.getUTCMonth()-월>6?1:0);
+  // 2행에서 "같은 숫자가 두 칸"(오전, 오후) 처음 나오는 곳이 날짜의 시작
+  let 시작=4; while(시작<60 && !(typeof 칸(ws,2,시작)==='number' && 칸(ws,2,시작)===칸(ws,2,시작+1))) 시작++;
+  if(시작>=60) throw new Error(시트명+' 시트 2행에서 날짜를 찾지 못했습니다.');
+  const 날들=[]; let 이번달=false;
+  for(let c=시작;;c+=2){
+    const d=칸(ws,2,c); if(typeof d!=='number'||d<1||d>31) break;
+    if(d===1){ if(이번달) break; 이번달=true; }
+    const 날=new Date(Date.UTC(년,이번달?월:월-1,d)).toISOString().slice(0,10);
+    날들.push({날,일:d,col:c,지난달:!이번달});
+  }
+  // A열의 휴무 묶음(합친 칸) 밖에 있는 기사는 "지원 가능 기사"
+  const 묶음=(ws['!merges']||[]).filter(m=>m.s.c===0);
+  const 기사=[];
+  for(let r=4;r<=80;r++){
+    const 이름=칸(ws,r,3); if(typeof 이름!=='string'||!이름.trim()) continue;
+    const m=묶음.find(m=>m.s.r<=r-1&&r-1<=m.e.r);
+    const 그룹=String((m?칸(ws,m.s.r+1,1):칸(ws,r,1))||'').trim();
+    const 다른=String(칸(ws,r,4)??'').trim();
+    const 근무={};
+    날들.forEach(x=>{ 근무[x.날]=[0,1].map(i=>{const v=칸(ws,r,x.col+i); return v==null?'':String(v);}); });
+    const 차=칸(ws,r,2);
+    기사.push({이름, 지원:!그룹, 차:차&&차!=='미지정'?String(차):'',
+      휴무:그룹||(/^[월화수목금토일]+$/.test(다른)?다른:''), 만근:typeof 칸(ws,r,4)==='number'?칸(ws,r,4):'', 근무});
+  }
+  return {노선, 시트명, 날들:날들.map(({날,일,지난달})=>({날,일,지난달})), 기사, 일보};
+}
+
+// 지원 가능 기사인가? (예전에 저장한 자료는 1313 차 아래에 있는지로 판단)
+function 지원인가(DB, p){
+  if(p.지원!==undefined) return p.지원;
+  const 끝=DB.시트명.startsWith('5번')?DB.기사.map(q=>q.차).lastIndexOf('1313'):-1;
+  return 끝>=0 && DB.기사.indexOf(p)>끝;
+}
+
+// 휴무란에 적힌 요일이 그 기사의 휴무일입니다 (예: "일월" = 일요일, 월요일)
+// 마우스 오른쪽 단추로 따로 바꾼 날은 바꾼 것을 따릅니다
+function 휴무일(p, 날, i){
+  const 손=p.칠?.[날]?.[i];
+  if(손!==undefined && 손!==null) return !!손;
+  return String(p.휴무).includes(요일[new Date(날).getUTCDay()]);
+}
+
+// 7일 이상 이어서 근무한 날짜들을 찾습니다
+function 연속초과(사람, 날들){
+  const 빨강=new Set(); let 줄=[];
+  날들.forEach(x=>{
+    if(사람.근무[x.날].some(근무인가)){ 줄.push(x.날); if(줄.length>=7) 줄.forEach(d=>빨강.add(d)); }
+    else 줄=[];
+  });
+  return 빨강;
+}
+
+// 이 날짜의 바탕이 되는 일보(같은 종류의 가장 최근 날)
+function 바탕날(DB, 날, 종류){
+  return Object.keys(DB.일보).filter(d=>d<날 && DB.일보[d].종류===종류).sort().pop();
+}
+
+// 한 구간(오전 i=0, 오후 i=1)의 차량마다 기사를 넣습니다
+function 배정(DB, 날, i, 차순서){
+  // 일반 기사를 먼저, 지원 기사(근무 표시가 있는 사람만)를 나중에
+  const 근무자=DB.기사.filter(p=>근무인가(p.근무[날][i])).sort((a,b)=>지원인가(DB,a)-지원인가(DB,b));
+  const 쓴=new Set();
+  // 1순위: 그 차의 고정 기사
+  const 줄=차순서.map(차=>{ const p=근무자.find(p=>p.차===차&&!쓴.has(p.이름)); if(p)쓴.add(p.이름); return {차,이름:p?p.이름:''}; });
+  // 2순위: 빈 차에는 남은 사람(스페어)을 위에서부터
+  줄.forEach(x=>{ if(!x.이름){ const p=근무자.find(p=>!쓴.has(p.이름)); if(p){x.이름=p.이름;쓴.add(p.이름);} } });
+  return {줄, 남음:근무자.filter(p=>!쓴.has(p.이름)).map(p=>p.이름)};
+}
+
+// 일보 한 장을 새로 만듭니다 (차 순서·시간은 바탕날 것을 그대로)
+function 일보만들기(DB, 날, 종류){
+  let 바탕=바탕날(DB,날,종류);
+  const 다른종류=!바탕;
+  if(다른종류) 바탕=Object.keys(DB.일보).filter(d=>d<날).sort().pop();
+  if(!바탕) throw new Error('이 날짜보다 앞선 일보가 하나도 없습니다.');
+  const B=DB.일보[바탕], 결과={종류,바탕,예비:B.예비,남음:[]};
+  if(다른종류) 결과.남음.push('주의: 이전 '+종류+' 일보가 없어 '+바탕+' 것을 바탕으로 했습니다. 차량 대수와 시간을 꼭 확인하세요.');
+  ['오전','오후'].forEach((반,i)=>{
+    const r=배정(DB,날,i,B[반].map(x=>x.차));
+    결과[반]=r.줄.map((x,k)=>({...x,시간:B[반][k].시간.slice(),비고:DB.기사.find(p=>p.이름===x.이름)?.근무[날][i]==='0.5'?'1회차만':''}));
+    // 빈 차가 있으면 부를 수 있는 지원 기사를 알려 줍니다
+    const 빈=r.줄.filter(x=>!x.이름).map(x=>x.차);
+    const 후보=DB.기사.filter(p=>지원인가(DB,p)&&!근무인가(p.근무[날][i])).map(p=>p.이름);
+    if(빈.length) 결과.남음.push(`${반} 빈 차 ${빈.join(', ')} → 지원 가능: ${후보.join(', ')||'없음'}`);
+    if(r.남음.length) 결과.남음.push(반+' 남는 근무자: '+r.남음.join(', '));
+  });
+  return 결과;
+}
+</script>
+
+<script>
+/* ───── 화면 부분 ───── */
+const $=id=>document.getElementById(id);
+const 저장열쇠='bus-books';
+let 책들={};   // 노선_월 이름별 자료 묶음 (예: "5번_12월", "5-2번_01월")
+let DB=null, 지금=null;
+let 안저장=false, 연날='';   // 저장 안 한 일보가 있는지, 그 날짜
+const 이력=[];              // 되돌리기용 이전 상태
+// 고치기 직전 모습을 기억해 둡니다(최대 30번)
+function 기억(){ 이력.push(JSON.stringify({DB,지금,안저장})); if(이력.length>30) 이력.shift(); }   // DB=전체 자료, 지금=화면에 보이는 일보
+// 엑셀 글자에 특수문자가 있어도 화면이 깨지지 않게 합니다
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const 알림=t=>$('msg').textContent=t;
+
+// 자료는 이 PC의 브라우저 안에만 보관합니다(인터넷으로 보내지 않음)
+function 보관(){
+  if(DB) 책들[DB.시트명]=DB;
+  try{localStorage.setItem(저장열쇠,JSON.stringify({책들,현재:DB?.시트명}));}
+  catch(x){알림('브라우저 저장 실패: 백업 저장을 눌러 두세요.');}
+}
+// 위쪽 노선 단추
+function 노선그리기(){
+  $('routes').innerHTML=Object.keys(책들).map(k=>`<button data-k="${e(k)}" class="${DB&&k===DB.시트명?'on':''}">${e(k)}</button>`).join('')
+    +(DB?' <button data-remove="1">이 노선 빼기</button>':'');
+}
+// 아래쪽 시트 탭: 메인시트 + 날짜별 일보
+function 탭그리기(){
+  if(!DB){$('tabs').innerHTML='';return;}
+  const 메인=!$('viewMain').classList.contains('hide'), 날=$('date').value;
+  $('tabs').innerHTML=`<button data-main="1" class="${메인?'on':''}">${e(DB.시트명)}</button>`+
+    Object.keys(DB.일보).sort().map(d=>{ const t=new Date(d);
+      return `<button data-day="${d}" class="${!메인&&d===날?'on':''}">${String(t.getUTCMonth()+1).padStart(2,'0')}월${String(t.getUTCDate()).padStart(2,'0')}일(${요일[t.getUTCDay()]})</button>`; }).join('');
+  $('tabs').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+// 저장 안 한 일보가 있으면 먼저 물어봅니다
+function 버려도되나(){ return !안저장||confirm('저장하지 않은 일보('+연날+')가 있습니다. 버릴까요?'); }
+// 노선 바꾸기
+function 노선열기(k){
+  DB=책들[k]||null; 지금=null; 안저장=false; 연날=''; 이력.length=0;
+  // 오늘이 그 달에 없으면 그 달의 마지막 일보 날짜를 고릅니다
+  if(DB && !DB.날들.some(x=>x.날===$('date').value)) $('date').value=Object.keys(DB.일보).sort().pop();
+  보관(); 노선그리기(); 일보그리기(); 탭(true); 메인그리기(); 탭그리기();
+}
+$('routes').onclick=ev=>{
+  const {k,remove}=ev.target.dataset;
+  if(k && k!==DB?.시트명 && 버려도되나()) 노선열기(k);
+  if(remove && confirm(DB.시트명+' 자료를 화면에서 뺄까요? (엑셀 파일은 그대로입니다)')){
+    delete 책들[DB.시트명]; DB=null; 노선열기(Object.keys(책들)[0]);
+  }
+};
+
+function 메인그리기(){
+  if(!DB){ $('main').innerHTML='<tr><td style="padding:20px">위의 ① 버튼으로 노선 엑셀 파일을 불러오세요.</td></tr>'; return; }
+  const 색=d=>({0:'sun',6:'sat'}[new Date(d).getUTCDay()]||'');
+  let h='<thead><tr><th class="f1" rowspan="3">휴무</th><th class="f2" rowspan="3">차량</th><th class="f3" rowspan="3">기사명</th><th rowspan="3">만근</th><th rowspan="3">근무</th>';
+  DB.날들.forEach(x=>h+=`<th colspan="2" class="${색(x.날)}">${요일[new Date(x.날).getUTCDay()]}</th>`);
+  h+='</tr><tr>'+DB.날들.map(x=>`<th colspan="2" class="${색(x.날)}">${x.일}</th>`).join('')+'</tr><tr>';
+  // 날짜별 근무 인원 (오전, 오후)
+  DB.날들.forEach(x=>[0,1].forEach(i=>h+=`<th>${DB.기사.filter(p=>근무인가(p.근무[x.날][i])).length}</th>`));
+  h+='</tr></thead><tbody>';
+  DB.기사.forEach((p,n)=>{
+    const 빨강=연속초과(p,DB.날들);
+    const 수=DB.날들.filter(x=>!x.지난달).reduce((s,x)=>s+p.근무[x.날].filter(근무인가).length,0);
+    if(지원인가(DB,p) && !(n>0&&지원인가(DB,DB.기사[n-1])))
+      h+=`<tr class="sup"><th class="f1" colspan="3">▼ 지원 가능 기사</th><th colspan="${2+DB.날들.length*2}"></th></tr>`;
+    h+=`<tr><td class="f1" data-n="${n}" data-f="휴무">${e(p.휴무)}</td><td class="f2" data-n="${n}" data-f="차">${e(p.차||'미지정')}</td><td class="f3" data-n="${n}" data-f="이름">${e(p.이름)}</td><td data-n="${n}" data-f="만근">${e(p.만근)}</td><td>${수}</td>`;
+    DB.날들.forEach(x=>[0,1].forEach(i=>
+      h+=`<td class="d ${x.지난달?'prev':''} ${휴무일(p,x.날,i)?'off':''} ${빨강.has(x.날)?'over':''}" data-n="${n}" data-d="${x.날}" data-i="${i}">${e(p.근무[x.날][i])}</td>`));
+    h+='</tr>';
+  });
+  $('main').innerHTML=h+'</tbody>';
+}
+
+function 일보그리기(){
+  if(!지금){ $('sheet').innerHTML=''; return; }
+  const 날=$('date').value, d=new Date(날);
+  const 고르기=(값,지원)=>DB.기사.filter(p=>지원인가(DB,p)===지원).map(p=>`<option ${p.이름===값?'selected':''}>${e(p.이름)}</option>`).join('');
+  const 목록=(값)=>'<option value=""></option>'+고르기(값,false)+'<optgroup label="지원 가능">'+고르기(값,true)+'</optgroup>';
+  const 표=반=>`<table class="list"><colgroup>${[36,28,55,80,52,52,52,305,60].map(w=>`<col style="width:${w}px">`).join('')}<col class="x" style="width:30px"></colgroup><tr><th rowspan="2">구분</th><th rowspan="2">NO</th><th rowspan="2">차량</th><th rowspan="2">성명</th><th colspan="3">운행시간</th><th rowspan="2">특이사항</th><th rowspan="2">서명</th></tr><tr><th>1</th><th>2</th><th>3</th></tr>`+
+    지금[반].map((x,k)=>`<tr>${k===0?`<th rowspan="${지금[반].length}">${반}</th>`:''}<td>${k+1}</td><td><input data-b="${반}" data-k="${k}" data-f="차" value="${e(x.차)}"></td>
+      <td><select data-b="${반}" data-k="${k}" data-f="이름">${목록(x.이름)}</select></td>
+      ${[0,1,2].map(j=>`<td><input data-b="${반}" data-k="${k}" data-f="${j}" value="${e(x.시간[j])}"></td>`).join('')}
+      <td><input data-b="${반}" data-k="${k}" data-f="비고" value="${e(x.비고)}"></td><td></td><td class="noprint"><button data-del="${k}" data-b="${반}">×</button></td></tr>`).join('')+
+    (반==='오전'&&지금.예비?`<tr><td></td><td></td><td></td><td></td><td colspan="3"><input data-f="예비" value="${e(지금.예비)}"></td><td></td><td></td></tr>`:'')+`</table><button class="noprint" data-add="${반}">＋ ${반} 줄 추가</button>`;
+  $('sheet').innerHTML=`<div class="top"><div><div style="font-size:24px;font-weight:bold;letter-spacing:8px">배차일보</div>
+    <b>${e(DB.노선||DB.시트명.split('_')[0])}</b> &nbsp; ${d.getUTCFullYear()}년 ${d.getUTCMonth()+1}월 ${d.getUTCDate()}일(${요일[d.getUTCDay()]})</div>
+    <table class="sign" style="width:auto;margin:0"><tr><td>주 임</td><td>소 장</td><td>팀 장</td></tr><tr><td></td><td></td><td></td></tr></table></div>`+표('오전')+표('오후');
+}
+
+function 일보열기(){
+  const 날=$('date').value;
+  if(안저장 && 날===연날) return 일보그리기();
+  if(안저장 && !confirm('저장하지 않은 일보('+연날+')가 있습니다. 버릴까요?')){ $('date').value=연날; return; }
+  안저장=false; 연날=날; 이력.length=0; $('step').value='1';
+  지금 = DB?.일보[날] ? structuredClone(DB.일보[날]) : null;
+  if(지금) $('type').value=지금.종류;
+  else $('type').value={0:'공휴일',6:'토요일'}[new Date(날).getUTCDay()]||'평일';
+  알림(!DB?'먼저 엑셀을 불러오세요.':지금?'저장되어 있는 일보입니다.':'아직 없는 날짜입니다. ② 일보 만들기를 누르세요.');
+  일보그리기();
+}
+
+function 탭(main){
+  $('viewMain').classList.toggle('hide',!main); $('viewDay').classList.toggle('hide',main);
+  $('tabMain').classList.toggle('on',main); $('tabDay').classList.toggle('on',!main);
+}
+$('tabMain').onclick=()=>{탭(true);메인그리기();탭그리기();};
+$('tabDay').onclick=()=>{탭(false);일보열기();탭그리기();};
+$('tabs').onclick=ev=>{
+  const {main,day}=ev.target.dataset;
+  if(main) $('tabMain').onclick();
+  if(day){ const 전=$('date').value; $('date').value=day; 탭(false); 일보열기(); if($('date').value!==day&&전) $('date').value=전; 탭그리기(); }
+};
+
+// 엑셀 불러오기: 여러 파일을 한꺼번에 고를 수 있습니다
+$('file').onchange=async ev=>{
+  const 파일들=[...ev.target.files]; ev.target.value='';
+  if(!파일들.length || !버려도되나()) return;
+  const 결과=[]; let 마지막='';
+  for(const f of 파일들){
+    try{ const 새=엑셀읽기(XLSX.read(await f.arrayBuffer()),XLSX);
+      if(책들[새.시트명] && !confirm(새.시트명+' 는 이미 있습니다. 화면에서 고친 내용을 버리고 엑셀 내용으로 바꿀까요?')) continue;
+      책들[새.시트명]=새; 마지막=새.시트명;
+      결과.push(`읽었습니다: ${새.시트명}, 기사 ${새.기사.length}명, 일보 ${Object.keys(새.일보).length}장`); }
+    catch(x){ 결과.push(f.name+' 읽기 실패: '+x.message); }
+  }
+  if(마지막) 노선열기(마지막);
+  알림(결과.join('\n'));
+};
+
+// 메인시트를 다시 그려도 보던 위치는 그대로
+function 다시그리기(){ const box=$('mainBox'), x=box.scrollLeft, y=box.scrollTop; 메인그리기(); box.scrollLeft=x; box.scrollTop=y; }
+
+// 메인시트 칸 고치기
+$('main').onclick=ev=>{
+  const t=ev.target, {n,d,i,f}=t.dataset;
+  if(!d && !f) return;
+  const p=DB.기사[n];
+  const v=prompt(d?`${p.이름} ${d} ${i==0?'오전':'오후'}\n(A, P, ㄱ, 연 …  비우면 휴무)`:`${p.이름||'새 기사'}: ${f==='차'?'차량(미지정은 비우기)':f}`, d?t.textContent:(p[f]??''));
+  if(v===null) return;
+  const 값=v.trim();
+  if(f==='이름'){
+    if(!값){ if(!confirm(p.이름+' 기사를 메인시트에서 삭제할까요?')) return; 기억(); DB.기사.splice(n,1); }
+    else if(DB.기사.some(q=>q!==p&&q.이름===값)) return 알림('같은 이름이 있습니다. 1, 2처럼 구분해 주세요.');
+    else { 기억(); p.이름=값; }
+  } else {
+    기억();
+    if(d) p.근무[d][i]=값; else p[f]=(f==='차'&&값==='미지정')?'':값;
+  }
+  보관(); 다시그리기();
+};
+// 마우스 오른쪽 단추: 휴무 색 칠하기 / 지우기
+$('main').oncontextmenu=ev=>{
+  const {n,d,i,f}=ev.target.dataset;
+  if(f==='이름'){ // 기사명: 일반 ↔ 지원 가능 기사
+    ev.preventDefault(); const p=DB.기사[n], 새=!지원인가(DB,p);
+    if(!confirm(p.이름+(새?' 기사를 지원 가능 기사로 옮길까요?':' 기사를 일반 기사로 옮길까요?'))) return;
+    기억(); DB.기사.forEach(q=>q.지원=지원인가(DB,q)); p.지원=새;
+    DB.기사.sort((a,b)=>a.지원-b.지원); 보관(); 다시그리기(); return;
+  }
+  if(!d) return;
+  ev.preventDefault(); 기억();
+  const p=DB.기사[n], 새값=휴무일(p,d,i)?0:1;
+  p.칠=p.칠||{}; p.칠[d]=p.칠[d]||[null,null]; p.칠[d][i]=새값;
+  보관(); 다시그리기();
+};
+$('addMan').onclick=()=>{
+  if(!DB) return 알림('먼저 엑셀을 불러오세요.');
+  const 이름=(prompt('새 기사 이름')||'').trim(); if(!이름) return;
+  if(DB.기사.some(p=>p.이름===이름)) return 알림('같은 이름이 있습니다.');
+  기억();
+  const 지원=confirm('지원 가능 기사인가요?\n[확인] 지원 기사   [취소] 일반 기사');
+  DB.기사.forEach(p=>p.지원=지원인가(DB,p));
+  const 자리=지원?DB.기사.length:(DB.기사.findIndex(p=>p.지원)+1||DB.기사.length+1)-1;
+  DB.기사.splice(자리,0,{지원, 이름, 차:'', 휴무:'', 만근:'', 근무:Object.fromEntries(DB.날들.map(x=>[x.날,['','']]))});
+  보관(); 다시그리기(); $('main').querySelector(`td[data-n="${자리}"]`)?.scrollIntoView({block:'center'});
+};
+$('undo').onclick=()=>{
+  if(!이력.length) return 알림('되돌릴 것이 없습니다.');
+  ({DB,지금,안저장}=JSON.parse(이력.pop())); 보관(); 다시그리기(); 일보그리기(); 알림('한 번 되돌렸습니다.');
+};
+
+$('date').onchange=()=>{일보열기();탭그리기();};
+$('make').onclick=()=>{
+  if(!DB) return 알림('먼저 엑셀을 불러오세요.');
+  const 날=$('date').value;
+  if(!DB.날들.some(x=>x.날===날)) return 알림('메인시트에 없는 날짜입니다.');
+  if(DB.일보[날] && !confirm('이미 있는 일보를 다시 만들까요? (저장을 눌러야 바뀝니다)')) return;
+  try{ const 새것=일보만들기(DB,날,$('type').value); 기억(); 지금=새것; 안저장=true; 연날=날; 일보그리기();
+       알림([`바탕: ${지금.바탕} (${지금.종류}). 순번을 올린 뒤 저장하세요.`,...지금.남음].join('\n')); }
+  catch(x){ 알림(x.message); }
+};
+// 순번 올리기: 고른 칸 수만큼 차량과 기사가 함께 위로, 운행시간은 그 자리에 그대로
+$('up').onclick=()=>{
+  if(!지금) return;
+  기억(); 안저장=true;
+  ['오전','오후'].forEach(반=>{
+    const 사람=지금[반].map(x=>({차:x.차,이름:x.이름,비고:x.비고}));
+    // 맨 위 사람을 맨 아래로 보내는 일을 칸 수만큼 반복
+    for(let n=0;n<Number($('step').value);n++) 사람.push(사람.shift());
+    지금[반].forEach((x,k)=>Object.assign(x,사람[k]));
+  });
+  일보그리기();
+};
+// 손으로 고친 것 반영 (차량, 이름, 시간, 특이사항, 예비차량)
+$('sheet').onchange=ev=>{
+  const {b,k,f}=ev.target.dataset; if(!f) return;
+  기억(); 안저장=true;
+  const v=ev.target.value.trim();
+  if(f==='예비') 지금.예비=v;
+  else if('012'.includes(f)) 지금[b][k].시간[f]=v;
+  else 지금[b][k][f]=v;
+};
+// 일보의 줄 추가 / 삭제
+$('sheet').onclick=ev=>{
+  const {add,del,b}=ev.target.dataset;
+  if(add===undefined && del===undefined) return;
+  기억(); 안저장=true;
+  if(add) 지금[add].push({차:'',이름:'',시간:['','',''],비고:''});
+  else 지금[b].splice(del,1);
+  일보그리기();
+};
+$('save').onclick=()=>{
+  if(!지금) return;
+  const 날=$('date').value, 전=바탕날(DB,날,지금.종류);
+  // 지난 날짜 일보는 실수로 바뀌지 않게 한 번 더 확인
+  if(날<new Date().toLocaleDateString('sv') && DB.일보[날] && !confirm('지난 날짜 일보를 바꿉니다. 계속할까요?')) return;
+  지금.종류=$('type').value;
+  const 순서=r=>r.오전.map(x=>x.차).join();
+  if(전 && 순서(DB.일보[전])===순서(지금) && !confirm('차량 순서가 '+전+' 일보와 똑같습니다. 그래도 저장할까요?')) return;
+  // 같은 사람이 두 번 들어갔는지 확인
+  const 이름=[...지금.오전,...지금.오후].map(x=>x.이름).filter(Boolean);
+  const 중복=[...new Set(이름.filter((n,i)=>이름.indexOf(n)!==i))];
+  if(중복.length && !confirm('두 번 배정된 기사: '+중복.join(', ')+'\n그래도 저장할까요?')) return;
+  const {바탕,남음,...저장할것}=지금;
+  DB.일보[날]=structuredClone(저장할것); 안저장=false; 보관(); 탭그리기(); 알림('저장했습니다.');
+};
+window.onbeforeunload=ev=>{ if(안저장) ev.preventDefault(); };
+// 위 여백(mm)을 바꾸면 인쇄에 적용하고 기억해 둡니다
+function 여백(mm){
+  mm=Math.min(50,Math.max(10,Number(mm)||35)); $('gap').value=mm;
+  $('page').textContent=`@page{size:A4;margin:${mm}mm 10mm 10mm}`;
+  try{localStorage.setItem('bus5-gap',mm);}catch(x){}
+}
+$('gap').onchange=ev=>여백(ev.target.value);
+try{ 여백(localStorage.getItem('bus5-gap')); }catch(x){}
+$('print').onclick=()=>window.print();
+
+// 백업: 모든 노선을 파일 하나로 내려받기 / 다시 불러오기
+$('backup').onclick=()=>{
+  if(!DB) return 알림('저장할 자료가 없습니다.');
+  책들[DB.시트명]=DB;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({책들,현재:DB.시트명})],{type:'application/json'}));
+  a.download='bus-backup-'+new Date().toLocaleDateString('sv')+'.json'; a.click();
+};
+$('restore').onchange=async ev=>{
+  try{ const x=JSON.parse(await ev.target.files[0].text()); ev.target.value='';
+       if(x.책들) Object.assign(책들,x.책들);
+       else if(x.기사&&x.일보) 책들[x.시트명]=x;   // 예전(5번 전용) 백업
+       else throw 0;
+       노선열기(x.현재||x.시트명); 알림('백업을 불러왔습니다.'); }
+  catch(_){ 알림('백업 파일이 아닙니다.'); }
+};
+
+// 시작: 보관해 둔 자료를 엽니다 (예전 5번 전용 자료도 가져옵니다)
+let 처음='';
+try{
+  const x=JSON.parse(localStorage.getItem(저장열쇠));
+  if(x){ 책들=x.책들||{}; 처음=x.현재; }
+  else { const old=JSON.parse(localStorage.getItem('bus5-data')); if(old){ 책들[old.시트명]=old; 처음=old.시트명; } }
+}catch(x){}
+$('date').value=new Date().toLocaleDateString('sv');
+노선열기(책들[처음]?처음:Object.keys(책들)[0]);
+</script>
+</body>
+</html>
