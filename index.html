@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-28)</title>
+<title>노선 배차 (20261225-29)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -161,7 +161,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-28</small></h1>
+<h1>노선 배차 <small>버전 20261225-29</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -938,22 +938,23 @@ function 일보들에(날조건, 할일){
 // 메모 창: 마우스를 올리면 읽기만, 오른쪽 클릭(폰은 길게 누르기)하면 바로 쓰기
 let 메모고정=false;
 const 메모닫기=()=>{ $('tip').classList.add('hide'); 메모고정=false; };
-function 메모창(td,쓰기){
+let 근무고치기=false;                 // 폰 메모 창의 '근무 고치기'를 눌렀을 때
+function 메모창(td,쓰기,폰){
   const {n,d,i}=td.dataset, p=DB.기사[n], 글=p?.메모?.[d]?.[i]||'';
   if(!글&&!쓰기) return;
   const 창=$('tip'); 메모고정=쓰기;
   창.innerHTML=`<b>${e(p.이름)} ${+d.slice(5,7)}/${+d.slice(8)} ${i==0?'오전':'오후'}</b>`
-    +(쓰기?`<textarea placeholder="메모 (Enter 저장, Shift+Enter 줄바꿈)">${e(글)}</textarea><button data-m="저장">저장</button>${글?'<button data-m="지우기">지우기</button>':''}<button data-m="닫기">닫기</button>`:'\n'+e(글));
+    +(쓰기?`<textarea placeholder="메모 (Enter 저장, Shift+Enter 줄바꿈)">${e(글)}</textarea><button data-m="저장">저장</button>${글?'<button data-m="지우기">지우기</button>':''}<button data-m="닫기">닫기</button>${폰?'<button data-m="근무">근무 고치기</button>':''}`:'\n'+e(글));
   창.classList.remove('hide');
   const r=td.getBoundingClientRect(), w=창.offsetWidth, h=창.offsetHeight;    // 화면 밖으로 안 나가게
   창.style.left=Math.max(4,Math.min(r.right+4,innerWidth-w-4))+'px';
   창.style.top=Math.max(4,Math.min(r.bottom+4,innerHeight-h-4))+'px';
   if(!쓰기) return;
-  const 칸=창.querySelector('textarea'); 칸.focus();
+  const 칸=창.querySelector('textarea'); if(!폰) 칸.focus();        // 폰은 자판이 바로 올라오지 않게
   const 담기=새=>{ 메모닫기(); if(새===글) return;
     기억(); p.메모??={}; p.메모[d]??=['','']; p.메모[d][i]=새; 보관(); 다시그리기(); };
   창.onclick=ev=>{ const m=ev.target.dataset.m;
-    if(m==='저장') 담기(칸.value.trim()); else if(m==='지우기') 담기(''); else if(m==='닫기') 메모닫기(); };
+    if(m==='저장') 담기(칸.value.trim()); else if(m==='지우기') 담기(''); else if(m==='닫기') 메모닫기(); else if(m==='근무'){ 메모닫기(); 근무고치기=true; td.click(); } };
   칸.onkeydown=ev=>{ if(ev.key==='Escape') 메모닫기();
     if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ ev.preventDefault(); 담기(칸.value.trim()); } };
 }
@@ -964,7 +965,9 @@ $('mainBox').addEventListener('scroll',()=>{ if(!메모고정) 메모닫기(); }
 $('main').onclick=ev=>{
   const t=ev.target, {n,d,i,f}=t.dataset;
   if(!d && !f) return;
-  메모닫기();
+  // 폰(마우스를 올릴 수 없는 화면)에서는 메모 칸을 누르면 메모부터 보여 줍니다
+  if(d&&t.classList.contains('memo')&&matchMedia('(hover: none)').matches&&!근무고치기) return 메모창(t,true,true);
+  근무고치기=false; 메모닫기();
   const p=DB.기사[n];
   const v=prompt(d?`${p.이름} ${d} ${i==0?'오전':'오후'}\n(A, P, ㄱ, 연 …  비우면 휴무)`:`${p.이름||'새 기사'}: ${f==='차'?'차량(미지정은 비우기)':f}`, d?t.textContent:(p[f]??''));
   if(v===null) return;
