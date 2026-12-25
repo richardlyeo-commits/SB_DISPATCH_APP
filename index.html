@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-26)</title>
+<title>노선 배차 (20261225-27)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -120,6 +120,9 @@ body{padding-bottom:64px}
 /* 메모가 있는 칸: 오른쪽 위 빨간 세모 */
 #main td.memo{background-image:linear-gradient(225deg,#e00 7px,transparent 7px)!important}
 #memos{font-size:13px;margin:4px 0}
+#tip{position:fixed;z-index:999;max-width:300px;background:#fffbe0;border:2px solid #e00;border-radius:6px;padding:8px 10px;font-size:14px;white-space:pre-wrap;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#tip.hide{display:none}
+#tip button{margin:8px 6px 0 0}
 #memos div{white-space:pre-wrap;padding:2px 0;border-bottom:1px solid #ddd}
 #memoBtn.on{background:#e00;color:#fff}
 /* 메인시트 때문에 바뀐 줄: 노란색(화면에만) */
@@ -157,7 +160,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-26</small></h1>
+<h1>노선 배차 <small>버전 20261225-27</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -180,6 +183,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 <div id="msg"></div>
 <div id="viewMain"><div id="mainBox"><table id="main"></table></div>
 <details id="memos" open></details>
+<div id="tip" class="hide"></div>
 <div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="memoBtn">📝 메모 쓰기</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="shift"><option value="0">휴무 그대로</option><option value="1">휴무 하루 뒤로 (3개월 변경)</option></select> <select id="carShift"><option value="0">차량 이동 없음</option><option value="1">다음 차로 1대</option><option value="2">다음 차로 2대</option><option value="-1">앞 차로 1대</option><option value="-2">앞 차로 2대</option></select> <button id="nextMonth">다음 달 만들기</button></div>
 <p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 기사명을 지우면 삭제합니다. 신규 기사는 빠진 기사 이름 칸을 눌러 새 이름을 넣으세요. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 줄 전체(차량·기사·근무)를 옮깁니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 마우스 오른쪽 단추로 누르면 칠하기/지우기). 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
 <div id="viewDay" class="hide">
@@ -615,7 +619,7 @@ function 메인그리기(){
       const 손=p.칠?.[x.날]?.[i];
       const 쉼=w&&(손===undefined||손===null)?휴무일(w.q,x.날,i)&&!근무인가(w.q.근무[x.날][i]):휴무일(p,x.날,i);
       const 흐림=w&&근무인가(w.q.근무[x.날][i])?(i?'후':'전'):'';
-      h+=`<td class="d ${x.지난달?'prev':''} ${쉼?'off':''} ${빨강.has(x.날)?'over':''} ${주의.has(x.날+'|'+i)?'warn':''} ${p.메모?.[x.날]?.[i]?'memo':''}" ${p.메모?.[x.날]?.[i]?`title="${e(p.메모[x.날][i])}"`:''} data-n="${n}" data-d="${x.날}" data-i="${i}"${흐림?` data-h="${흐림}"`:''}>${e(p.근무[x.날][i])}</td>`;
+      h+=`<td class="d ${x.지난달?'prev':''} ${쉼?'off':''} ${빨강.has(x.날)?'over':''} ${주의.has(x.날+'|'+i)?'warn':''} ${p.메모?.[x.날]?.[i]?'memo':''}" data-n="${n}" data-d="${x.날}" data-i="${i}"${흐림?` data-h="${흐림}"`:''}>${e(p.근무[x.날][i])}</td>`;
     }));
     h+='</tr>';
   });
@@ -929,11 +933,35 @@ function 일보들에(날조건, 할일){
   return 결과;
 }
 
+// 메모 창 열기: 고정=true 이면(칸을 눌렀을 때) 단추가 있고 닫을 때까지 남습니다
+let 메모고정=false;
+function 메모창(td,고정){
+  const {n,d,i}=td.dataset, p=DB.기사[n], 글=p?.메모?.[d]?.[i]; if(!글) return;
+  const 창=$('tip'); 메모고정=고정;
+  창.innerHTML=`<b>${e(p.이름)} ${+d.slice(5,7)}/${+d.slice(8)} ${i==0?'오전':'오후'}</b>\n${e(글)}`
+    +(고정?'<br><button data-m="메모">메모 고치기</button><button data-m="근무">근무 고치기</button><button data-m="닫기">닫기</button>':'');
+  창.classList.remove('hide');
+  const r=td.getBoundingClientRect(), w=창.offsetWidth, h=창.offsetHeight;    // 화면 밖으로 안 나가게
+  창.style.left=Math.max(4,Math.min(r.right+4,innerWidth-w-4))+'px';
+  창.style.top=Math.max(4,Math.min(r.bottom+4,innerHeight-h-4))+'px';
+  창.onclick=ev=>{ const m=ev.target.dataset.m; if(!m) return; 메모닫기();
+    if(m==='닫기') return;
+    if(m==='메모') $('memoBtn').classList.add('on');
+    메모건너=true; td.click(); };
+}
+let 메모건너=false;                       // 창의 '근무 고치기'를 누른 경우에는 창을 다시 열지 않음
+const 메모닫기=()=>{ $('tip').classList.add('hide'); 메모고정=false; };
+$('main').onmouseover=ev=>{ const td=ev.target.closest('td.memo'); if(td&&!메모고정) 메모창(td,false); };
+$('main').onmouseout=ev=>{ if(!메모고정&&ev.target.closest('td.memo')) 메모닫기(); };
+$('mainBox').addEventListener('scroll',메모닫기);
 $('memoBtn').onclick=()=>{ const 켬=$('memoBtn').classList.toggle('on'); 알림(켬?'메모를 쓸 날짜 칸을 누르세요.':''); };
 // 메인시트 칸 고치기
 $('main').onclick=ev=>{
   const t=ev.target, {n,d,i,f}=t.dataset;
   if(!d && !f) return;
+  // 메모가 있는 칸을 누르면 먼저 메모를 보여 줍니다
+  if(d&&t.classList.contains('memo')&&!메모건너&&!$('memoBtn').classList.contains('on')) return 메모창(t,true);
+  메모건너=false; 메모닫기();
   const p=DB.기사[n];
   if($('memoBtn').classList.contains('on')){
     if(!d) return 알림('메모는 날짜 칸에 씁니다.');
