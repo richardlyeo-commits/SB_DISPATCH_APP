@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>노선 배차 (20261225-08)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>노선 배차 (20261225-09)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -79,10 +80,25 @@ body{padding-bottom:64px}
 tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
 @media print{ tr.chg td, tr.chg input, tr.chg select{background:transparent} }
 </style>
+<style>
+/* ▼ 폰처럼 좁은 화면(700 이하)일 때의 모양 */
+@media screen and (max-width:700px){
+ body{margin:6px}
+ #mainBox{max-height:62vh!important}
+ #main .f1,#main .f2{position:static}          /* 휴무·차량 칸은 같이 밀려 나가고 */
+ #main .f3{left:0;min-width:56px}              /* 기사명만 왼쪽에 남습니다 */
+ #sheet{width:100%;overflow-x:auto}            /* 일보는 옆으로 밀어서 봅니다 */
+ #sheet table.list,#sheet .top{width:750px}
+ #tabs{flex-wrap:nowrap;z-index:10}            /* 날짜 탭은 한 줄, 옆으로 밀기 */
+ #tabs button{padding:8px 6px;font-size:13px}
+ button,select,input{padding:7px 9px}
+}
+#cloudState{font-size:12px;color:#666}
+</style>
 <style id="page">@page{size:A4;margin:35mm 10mm 10mm}</style>
 </head>
 <body>
-<h1>노선 배차 <small>버전 20261225-08 (시험용)</small></h1>
+<h1>노선 배차 <small>버전 20261225-09</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx"></label>
  <button id="tabMain" class="on">메인시트</button>
@@ -90,6 +106,13 @@ tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
  <button id="undo">↶ 되돌리기</button>
  <button id="backup">백업 저장</button>
  <label>백업 불러오기 <input type="file" id="restore" accept=".json"></label>
+</div>
+<!-- GitHub 비공개 저장소에 저장 / 불러오기 -->
+<div class="bar">
+ <button id="cloudSave">☁ 저장</button>
+ <button id="cloudLoad">☁ 불러오기</button>
+ <button id="keySet">🔑 열쇠</button>
+ <span id="cloudState"></span>
 </div>
 <div class="bar" id="routes"></div>
 <div id="msg"></div>
@@ -398,6 +421,7 @@ function 보관(){
   if(DB) 책들[DB.시트명]=DB;
   try{localStorage.setItem(저장열쇠,JSON.stringify({책들,현재:DB?.시트명}));}
   catch(x){알림('브라우저 저장 실패: 백업 저장을 눌러 두세요.');}
+  if(typeof 상태표시==='function') 상태표시();
 }
 // 위쪽 노선 단추
 function 노선그리기(){
@@ -708,6 +732,73 @@ $('restore').onchange=async ev=>{
   catch(_){ 알림('백업 파일이 아닙니다.'); }
 };
 
+
+/* ───── GitHub 비공개 저장소(SB_DISPATCH_DATA)에 저장·불러오기 ───── */
+const 저장소='richardlyeo-commits/SB_DISPATCH_DATA';   // 자료를 두는 비공개 저장소
+const 파일주소='https://api.github.com/repos/'+저장소+'/contents/dispatch.json';
+const 읽기=k=>{try{return localStorage.getItem(k)||'';}catch(x){return '';}};
+const 쓰기=(k,v)=>{try{ v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(x){}};
+// 자료가 바뀌었는지 비교하려고 만드는 짧은 숫자(지문)
+function 지문(){ const t=JSON.stringify(책들); let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return t.length+':'+h; }
+function 상태표시(){
+  $('cloudState').textContent=!읽기('bus-key')?'🔑 열쇠를 먼저 넣으세요'
+    :!Object.keys(책들).length?''
+    :읽기('bus-mark')===지문()?'✔ GitHub와 같음':'● 아직 GitHub에 안 올린 내용이 있음';
+}
+// GitHub에 요청 보내기 (열쇠는 GitHub에만 보냅니다)
+async function 요청(주소, 옵션={}, 형식='application/vnd.github+json'){
+  const r=await fetch(주소,{...옵션, cache:'no-store', headers:{Authorization:'Bearer '+읽기('bus-key'), Accept:형식}});
+  if(r.status===401) throw new Error('열쇠가 틀렸거나 기간이 지났습니다. 🔑 열쇠를 다시 넣으세요.');
+  if(r.status===403) throw new Error('권한이 없습니다. 열쇠에 Contents 읽기·쓰기를 주었는지 확인하세요.');
+  return r;
+}
+// 지금 GitHub에 있는 파일의 번호(sha). 파일이 아직 없으면 ''
+async function 원격번호(){
+  if(!(await 요청('https://api.github.com/repos/'+저장소)).ok) throw new Error('저장소를 찾지 못했습니다. 열쇠가 SB_DISPATCH_DATA에 접근할 수 있는지 확인하세요.');
+  const r=await 요청(파일주소);
+  if(r.status===404) return '';
+  if(!r.ok) throw new Error('GitHub 읽기 실패 ('+r.status+')');
+  return (await r.json()).sha;
+}
+// 한글이 깨지지 않게 GitHub가 받는 형식(base64)으로 바꿉니다
+function 바꾸기(글){ const b=new TextEncoder().encode(글); let t=''; for(let i=0;i<b.length;i+=32768) t+=String.fromCharCode(...b.subarray(i,i+32768)); return btoa(t); }
+async function 일하기(말, 할일){
+  if(!읽기('bus-key')) return 알림('먼저 🔑 열쇠를 넣으세요.');
+  $('cloudSave').disabled=$('cloudLoad').disabled=true; 알림(말);
+  try{ await 할일(); }
+  catch(x){ 알림(x instanceof TypeError?'인터넷 연결을 확인하세요.':x.message); }
+  $('cloudSave').disabled=$('cloudLoad').disabled=false; 상태표시();
+}
+$('keySet').onclick=()=>{
+  const v=prompt('GitHub 열쇠(토큰)를 붙여넣으세요.\n이 기기의 브라우저에만 보관합니다.\n지우려면 "삭제"라고 쓰세요.');
+  if(v===null||!v.trim()) return;
+  쓰기('bus-key', v.trim()==='삭제'?'':v.trim());
+  상태표시(); 알림(v.trim()==='삭제'?'열쇠를 지웠습니다.':'열쇠를 넣었습니다.');
+};
+$('cloudSave').onclick=()=>일하기('GitHub에 저장하는 중…', async()=>{
+  if(!Object.keys(책들).length) return 알림('저장할 자료가 없습니다.');
+  if(안저장 && !confirm('④ 저장을 누르지 않은 일보('+연날+')는 빠집니다. 그래도 올릴까요?')) return 알림('취소했습니다.');
+  const 번호=await 원격번호();
+  // 다른 기기에서 저장한 것이 있으면 덮어쓰기 전에 묻습니다
+  if(번호 && 번호!==읽기('bus-sha') && !confirm('GitHub에 다른 기기에서 저장한(또는 이 기기가 아직 받지 않은) 자료가 있습니다.\n지금 내용으로 덮어쓸까요?')) return 알림('취소했습니다. ☁ 불러오기를 먼저 해 보세요.');
+  const 올릴것=지문();
+  const r=await 요청(파일주소,{method:'PUT',body:JSON.stringify({message:'배차 자료 저장 '+new Date().toLocaleString('sv'),content:바꾸기(JSON.stringify({책들,현재:DB?.시트명})),...(번호?{sha:번호}:{})})});
+  if(!r.ok) throw new Error('GitHub 저장 실패 ('+r.status+')');
+  쓰기('bus-sha',(await r.json()).content.sha); 쓰기('bus-mark',올릴것);
+  알림('GitHub에 저장했습니다. ('+new Date().toLocaleTimeString('ko-KR')+')');
+});
+$('cloudLoad').onclick=()=>일하기('GitHub에서 불러오는 중…', async()=>{
+  const 번호=await 원격번호();
+  if(!번호) return 알림('GitHub에 저장된 자료가 아직 없습니다. 먼저 ☁ 저장을 하세요.');
+  const r=await 요청(파일주소,{},'application/vnd.github.raw+json');
+  if(!r.ok) throw new Error('GitHub 읽기 실패 ('+r.status+')');
+  const x=JSON.parse(await r.text());
+  if((안저장 || (Object.keys(책들).length && 읽기('bus-mark')!==지문())) && !confirm('이 기기에 GitHub에 안 올린 내용이 있습니다.\n버리고 GitHub 자료로 바꿀까요?')) return 알림('취소했습니다.');
+  책들=x.책들; 안저장=false; 노선열기(책들[x.현재]?x.현재:Object.keys(책들)[0]);
+  쓰기('bus-sha',번호); 쓰기('bus-mark',지문());
+  알림('GitHub에서 불러왔습니다.');
+});
+
 // 시작: 보관해 둔 자료를 엽니다 (예전 5번 전용 자료도 가져옵니다)
 let 처음='';
 try{
@@ -717,6 +808,9 @@ try{
 }catch(x){}
 $('date').value=new Date().toLocaleDateString('sv');
 노선열기(책들[처음]?처음:Object.keys(책들)[0]);
+상태표시();
+// 열 때, 다른 기기에서 새로 저장한 것이 있으면 알려 줍니다
+if(읽기('bus-key')) 원격번호().then(n=>{ if(n&&n!==읽기('bus-sha')) 알림('GitHub에 새 자료가 있습니다. ☁ 불러오기를 누르세요.'); }).catch(x=>{});
 </script>
 </body>
 </html>
