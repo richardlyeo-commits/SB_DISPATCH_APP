@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-31)</title>
+<title>노선 배차 (20261225-32)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -171,7 +171,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-31</small></h1>
+<h1>노선 배차 <small>버전 20261225-32</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -195,7 +195,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 <div id="viewMain"><div id="mainBox"><table id="main"></table></div>
 <details id="memos" open></details>
 <div id="tip" class="hide"></div>
-<div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="shift"><option value="0">휴무 그대로</option><option value="1">휴무 하루 뒤로 (3개월 변경)</option></select> <select id="carShift"><option value="0">차량 이동 없음</option><option value="1">다음 차로 1대</option><option value="2">다음 차로 2대</option><option value="-1">앞 차로 1대</option><option value="-2">앞 차로 2대</option></select> <button id="nextMonth">다음 달 만들기</button></div>
+<div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="carShift"><option value="0">전체 이동 없음</option><option value="4">전체 2대(4명) 아래로</option><option value="2">전체 1대(2명) 아래로</option><option value="-4">전체 2대(4명) 위로</option><option value="-2">전체 1대(2명) 위로</option></select> <button id="nextMonth">다음 달 만들기</button></div>
 <p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 기사명을 지우면 삭제합니다. 신규 기사는 빠진 기사 이름 칸을 눌러 새 이름을 넣으세요. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 줄 전체(차량·기사·근무)를 옮깁니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 Shift를 누른 채 오른쪽 클릭하면 칠하기/지우기). 날짜 칸을 <b>오른쪽 클릭</b>하면 메모를 씁니다. 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
 <div id="viewDay" class="hide">
  <div class="bar">
@@ -425,24 +425,29 @@ function 점검(DB, p){
 }
 
 /* ── 다음 달 메인시트 만들기 ── */
-// 휴무 요일을 하루 뒤로: 일월 → 월화, 토일 → 일월
-const 휴무밀기=글=>[...String(글??'')].map(c=>{const k='일월화수목금토'.indexOf(c); return k<0?c:'일월화수목금토'[(k+1)%7];}).join('');
-
-// 일반 기사의 차량을 k대 옮깁니다(마지막 차 다음은 첫 차). 휴무·근무·줄 위치는 그대로
-function 차량이동(새, k){
-  const 일반=새.기사.filter(q=>!q.지원&&q.차);
-  const 차들=[...new Set(일반.map(q=>q.차))];     // 메인시트에 나오는 순서
-  if(!k||차들.length<2) return '';
-  일반.forEach(q=>{ q.차=차들[((차들.indexOf(q.차)+k)%차들.length+차들.length)%차들.length]; });
-  return '차량 순서 '+차들.join(' → ')+' 에서 '+(k>0?'다음':'앞')+' 차로 '+Math.abs(k)+'대 옮겼습니다.';
+// 전체 이동: 휴무 자리(일월, 월화 …)는 그대로 두고, 기사와 차량이 통째로 k명만큼 아래 자리로 내려갑니다.
+// 맨 아래 k명은 맨 위로 올라옵니다. 지원 가능 기사는 옮기지 않습니다.
+function 전체이동(전, 새, k){
+  const 일반=새.기사.filter(q=>!q.지원), 수=일반.length;
+  if(!k||수<2) return '';
+  const 자리=일반.map(q=>({휴무:q.휴무, 만근:q.만근}));          // 자리에 딸린 것
+  const 옮긴=일반.map((_,i)=>일반[((i-k)%수+수)%수]);             // 사람(이름·차량·지난 근무)
+  옮긴.forEach((q,i)=>{
+    const 옛=전.기사.find(p=>p.이름===q.이름);
+    // 회색(지난달) 칸의 하늘색은 그 기사의 예전 휴무대로 남겨 둡니다
+    새.날들.filter(x=>x.지난달).forEach(x=>{ q.칠[x.날]=[0,1].map(j=>휴무일(옛,x.날,j)?1:0); });
+    q.휴무=자리[i].휴무; q.만근=자리[i].만근;
+  });
+  let n=0; 새.기사=새.기사.map(q=>q.지원?q:옮긴[n++]);
+  return '휴무 자리는 그대로 두고, 기사와 차량을 함께 '+Math.abs(k)+'명 '+(k>0?'아래':'위')+'로 옮겼습니다.';
 }
 
 // 전달 흐름을 이어서 새 달 근무를 채웁니다
 // 규칙: 휴무일은 비우고, 휴무를 쉬고 나올 때마다 오전(A) ↔ 오후(P)를 바꿉니다
-function 자동채우기(전, 새, 밀기){
+function 자동채우기(전, 새){
   const 못채움=[]; 못채움.장기=[];
   새.기사.forEach((q,n)=>{
-    const p=전.기사[n];
+    const p=전.기사.find(p=>p.이름===q.이름);   // 자리가 바뀌어도 같은 기사의 전달 근무를 이어 갑니다
     if(q.지원) return;                       // 지원 기사는 사람이 정합니다
     // 전달을 처음부터 훑어 마지막 근무가 오전(0)인지 오후(1)인지, 그 뒤에 쉬었는지 알아냅니다
     let 반=null, 쉬었음=false;
@@ -451,11 +456,6 @@ function 자동채우기(전, 새, 밀기){
       const i=(p.근무[x.날]||['','']).findIndex(v=>String(v).trim());
       if(i>=0){ 반=i; 쉬었음=false; }
     });
-    if(밀기){
-      // 회색(지난달) 칸의 하늘색은 옛 휴무대로 남겨 둡니다
-      새.날들.filter(x=>x.지난달).forEach(x=>{ q.칠[x.날]=[0,1].map(i=>휴무일(p,x.날,i)?1:0); });
-      q.휴무=휴무밀기(q.휴무);
-    }
     if(반===null||!/[일월화수목금토]/.test(q.휴무)){ 못채움.push(q.이름); return; }
     // 장기 지원: 전달 근무의 절반 넘게 다른 노선(예: 60-1P)이면 새 달에도 그 노선으로 이어 적습니다
     const 적힌=전.날들.filter(x=>!x.지난달&&!휴무일(p,x.날,0)).map(x=>(p.근무[x.날]||[]).join('').trim()).filter(Boolean);
@@ -1261,10 +1261,10 @@ $('nextMonth').onclick=()=>{
   const 새=다음달(DB);
   if(책들[새.시트명]) return 알림(새.시트명+' 는 이미 있습니다. 위의 노선 단추를 눌러 여세요.');
   if(!버려도되나()) return;
-  const 밀기=$('shift').value==='1', 칸수=Number($('carShift').value);
-  if(!confirm(새.시트명+' 메인시트를 만들까요?\n전달 흐름을 이어서 근무를 채웁니다.\n휴무일: '+(밀기?'하루 뒤로 옮김 (예: 일월 → 월화)':'그대로')+'\n차량: '+$('carShift').selectedOptions[0].text)) return;
-  const 못채움=자동채우기(DB,새,밀기); $('shift').value='0';
-  const 이동글=차량이동(새,칸수); $('carShift').value='0';
+  const 칸수=Number($('carShift').value);
+  if(!confirm(새.시트명+' 메인시트를 만들까요?\n전달 흐름을 이어서 근무를 채웁니다.\n'+$('carShift').selectedOptions[0].text)) return;
+  const 이동글=전체이동(DB,새,칸수); $('carShift').value='0';   // 먼저 자리를 옮기고
+  const 못채움=자동채우기(DB,새);                               // 새 자리의 휴무에 맞춰 근무를 채웁니다
   보관(); 책들[새.시트명]=새; $('date').value=새.날들[7].날; 노선열기(새.시트명);
   const 문제=모든문제();
   알림([새.시트명+' 를 만들었습니다. 만근 일수, 연차·감차·지원은 확인해서 고치세요.', 이동글,
