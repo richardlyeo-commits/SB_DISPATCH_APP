@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-35)</title>
+<title>노선 배차 (20261225-36)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -28,6 +28,12 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 #main thead .f1,#main thead .f2,#main thead .f3{z-index:3}
 #main td.d{cursor:pointer}
 #main tr.car td{border-bottom:2px solid #222}   /* 차량별 구분선 */
+#main td.vac{background:#fff3b0;color:#a60;font-size:11px}   /* 빈자리 */
+#wait{display:flex;flex-wrap:wrap;gap:4px;align-items:center;border:2px dashed #c80;background:#fffbea;padding:4px 6px;margin:2px 0;min-height:24px;font-size:13px}
+#wait .chip{display:inline-flex;gap:3px;align-items:center;border:1px solid #999;border-radius:12px;background:#fff;padding:2px 6px;cursor:grab}
+#wait .chip b{font-weight:600}
+#wait .chip button,#wait .chip select{font-size:12px;padding:0 4px}
+#wait .sent{background:#eee;color:#555;cursor:default}
 /* ▼ 메인시트 날짜 칸 폭 조절: min-width 숫자가 작을수록 좁아집니다 */
 #main td.d{min-width:18px;padding:0 1px;font-size:11px}
 /* ▼ 날짜 위의 요일·날짜·인원수 줄도 같이 좁게 */
@@ -174,7 +180,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-35</small></h1>
+<h1>노선 배차 <small>버전 20261225-36</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -195,11 +201,11 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 <div class="bar" id="routes"></div>
 </div>
 <div id="msg"></div>
-<div id="viewMain"><div id="mainBox"><table id="main"></table></div>
+<div id="viewMain"><div id="wait" hidden></div><div id="mainBox"><table id="main"></table></div>
 <details id="memos" open></details>
 <div id="tip" class="hide"></div>
 <div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="carShift"><option value="0">전체 이동 없음</option><option value="4">전체 2대(4명) 아래로</option><option value="2">전체 1대(2명) 아래로</option><option value="-4">전체 2대(4명) 위로</option><option value="-2">전체 1대(2명) 위로</option></select> <button id="nextMonth">다음 달 만들기</button></div>
-<p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 기사명을 지우면 삭제합니다. 신규 기사는 빠진 기사 이름 칸을 눌러 새 이름을 넣으세요. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 줄 전체(차량·기사·근무)를 옮깁니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 Shift를 누른 채 오른쪽 클릭하면 칠하기/지우기). 날짜 칸을 <b>오른쪽 클릭</b>하면 메모를 씁니다. 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
+<p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 뺄 기사는 이름을 위의 <b>대기 명단</b>으로 끌어 놓으세요(자리는 노란 <b>빈자리</b>로 남습니다). 대기 명단의 이름을 빈자리로 끌어 넣고, 새 기사는 빈자리를 눌러 이름을 치세요. 빈자리 줄을 없애려면 오른쪽 클릭. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 줄 전체(차량·기사·근무)를 옮깁니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 Shift를 누른 채 오른쪽 클릭하면 칠하기/지우기). 날짜 칸을 <b>오른쪽 클릭</b>하면 메모를 씁니다. 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
 <div id="viewDay" class="hide">
  <div class="bar">
   <label>날짜 <input type="date" id="date"></label>
@@ -399,6 +405,7 @@ function 일함(DB, p, 날, i){
 // 7일 이상 이어서 근무한 날짜들을 찾습니다
 function 연속초과(DB, 사람){
   const 빨강=new Set(); let 줄=[];
+  if(!사람.이름) return 빨강;                           // 빈자리는 점검하지 않습니다
   DB.날들.forEach(x=>{
     if(일함(DB,사람,x.날,0)||일함(DB,사람,x.날,1)){ 줄.push(x.날); if(줄.length>=7) 줄.forEach(d=>빨강.add(d)); }
     else 줄=[];
@@ -408,6 +415,7 @@ function 연속초과(DB, 사람){
 
 // 한 기사의 문제를 모두 찾습니다. 날들=관련 날짜, 칸=[날짜,오전0/오후1]
 function 점검(DB, p){
+  if(!p.이름) return [];                                // 빈자리는 점검하지 않습니다
   const 결과=[], 짧게=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8));
   // ① 7일 이상 연속 (이번 달 날짜가 들어 있을 때만 알림)
   let 줄=[];
@@ -462,7 +470,7 @@ function 전체이동(전, 새, k){
   const 자리=일반.map(q=>({휴무:q.휴무, 만근:q.만근}));          // 자리에 딸린 것
   const 옮긴=일반.map((_,i)=>일반[((i-k)%수+수)%수]);             // 사람(이름·차량·지난 근무)
   옮긴.forEach((q,i)=>{
-    const 옛=전.기사.find(p=>p.이름===q.이름);
+    const 옛=q.이름?전.기사.find(p=>p.이름===q.이름):q;
     // 회색(지난달) 칸의 하늘색은 그 기사의 예전 휴무대로 남겨 둡니다
     새.날들.filter(x=>x.지난달).forEach(x=>{ q.칠[x.날]=[0,1].map(j=>휴무일(옛,x.날,j)?1:0); });
     q.휴무=자리[i].휴무; q.만근=자리[i].만근;
@@ -485,6 +493,7 @@ function 자동채우기(전, 새){
       const i=(p.근무[x.날]||['','']).findIndex(v=>String(v).trim());
       if(i>=0){ 반=i; 쉬었음=false; }
     });
+    if(!q.이름) return;                        // 빈자리는 채우지 않습니다
     if(반===null||!/[일월화수목금토]/.test(q.휴무)){ 못채움.push(q.이름); return; }
     // 장기 지원: 전달 근무의 절반 넘게 다른 노선(예: 60-1P)이면 새 달에도 그 노선으로 이어 적습니다
     const 적힌=전.날들.filter(x=>!x.지난달&&!휴무일(p,x.날,0)).map(x=>(p.근무[x.날]||[]).join('').trim()).filter(Boolean);
@@ -536,7 +545,7 @@ function 바탕날(DB, 날, 종류){
 // 한 구간(오전 i=0, 오후 i=1)의 차량마다 기사를 넣습니다
 function 배정(DB, 날, i, 차순서){
   // 일반 기사를 먼저, 지원 기사(근무 표시가 있는 사람만)를 나중에
-  const 근무자=DB.기사.filter(p=>근무인가(p.근무[날][i])).sort((a,b)=>지원인가(DB,a)-지원인가(DB,b));
+  const 근무자=DB.기사.filter(p=>p.이름&&근무인가(p.근무[날][i])).sort((a,b)=>지원인가(DB,a)-지원인가(DB,b));
   const 쓴=new Set();
   // 1순위: 그 차의 고정 기사
   const 줄=차순서.map(차=>{ const p=근무자.find(p=>p.차===차&&!쓴.has(p.이름)); if(p)쓴.add(p.이름); return {차,이름:p?p.이름:''}; });
@@ -558,7 +567,7 @@ function 일보만들기(DB, 날, 종류){
     결과[반]=r.줄.map((x,k)=>({...x,시간:B[반][k].시간.slice(),비고:DB.기사.find(p=>p.이름===x.이름)?.근무[날][i]==='0.5'?'1회차만':''}));
     // 빈 차가 있으면 부를 수 있는 지원 기사를 알려 줍니다
     const 빈=r.줄.filter(x=>!x.이름).map(x=>x.차);
-    const 후보=DB.기사.filter(p=>지원인가(DB,p)&&!근무인가(p.근무[날][i])).map(p=>{const t=지원설명(DB,p,날); return t?`${p.이름}(${t})`:p.이름;});
+    const 후보=DB.기사.filter(p=>p.이름&&지원인가(DB,p)&&!근무인가(p.근무[날][i])).map(p=>{const t=지원설명(DB,p,날); return t?`${p.이름}(${t})`:p.이름;});
     if(빈.length) 결과.남음.push(`${반} 빈 차 ${빈.join(', ')} → 지원 가능: ${후보.join(', ')||'없음'}`);
     if(r.남음.length) 결과.남음.push(반+' 남는 근무자: '+r.남음.join(', '));
   });
@@ -601,10 +610,103 @@ let DB=null, 지금=null;
 let 안저장=false, 연날='';   // 저장 안 한 일보가 있는지, 그 날짜
 const 이력=[];              // 되돌리기용 이전 상태
 // 고치기 직전 모습을 기억해 둡니다(최대 30번)
-function 기억(){ 이력.push(JSON.stringify({DB,지금,안저장,연날,날:$('date').value})); if(이력.length>30) 이력.shift(); }   // DB=전체 자료, 지금=화면에 보이는 일보
+function 기억(){ 이력.push(JSON.stringify({DB,지금,안저장,연날,날:$('date').value,대기})); if(이력.length>30) 이력.shift(); }   // DB=전체 자료, 지금=화면에 보이는 일보
 // 엑셀 글자에 특수문자가 있어도 화면이 깨지지 않게 합니다
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const 알림=t=>$('msg').textContent=t;
+
+/* ── 대기 명단: 자리에서 뺀 기사를 잠시 두는 곳 ── */
+// 한 사람 = {번호, 이름, 원노선, 갈노선, 달, 지난:{날짜:{근무,칠,메모}}}
+// 휴무·차량·이번 달 근무는 '자리'에 남고, 지난 7일만 '사람'을 따라갑니다
+let 대기=[];
+try{ 대기=JSON.parse(localStorage.getItem('bus-wait'))||[]; }catch(x){}
+const 대기저장=()=>{ try{localStorage.setItem('bus-wait',JSON.stringify(대기));}catch(x){} };
+const 노선키=n=>String(n).replace(/번|\s/g,'');
+const 이번달=()=>DB.날들.find(x=>!x.지난달).날.slice(0,7);
+const 여기대기=x=>x.달===이번달()&&노선키(x.갈노선||x.원노선)===노선키(DB.노선);   // 지금 화면 노선의 대기자
+const 보낸사람=x=>x.달===이번달()&&x.갈노선&&노선키(x.원노선)===노선키(DB.노선)&&노선키(x.갈노선)!==노선키(DB.노선);
+
+// 그 기사의 지난 7일(회색)을 따로 담아 둡니다
+function 지난담기(p){
+  const 지난={};
+  DB.날들.filter(x=>x.지난달).forEach(x=>{ const d=x.날;
+    지난[d]={근무:(p.근무[d]||['','']).slice(), 칠:[0,1].map(i=>휴무일(p,d,i)?1:0), 메모:p.메모?.[d]?.slice()};
+  });
+  return 지난;
+}
+// 자리의 지난 7일을 채웁니다 (지난=null 이면 비움)
+function 지난풀기(p,지난){
+  DB.날들.filter(x=>x.지난달).forEach(x=>{ const d=x.날, 값=지난?.[d];
+    p.근무[d]=값?값.근무.slice():['','']; (p.칠??={})[d]=값?값.칠.slice():[0,0];
+    if(p.메모) delete p.메모[d];
+    if(값?.메모) (p.메모??={})[d]=값.메모.slice();
+  });
+}
+// 자리에서 기사를 빼서 대기 명단에 넣습니다. 일보에 반영한 내용을 돌려줍니다
+function 자리빼기(p){
+  const 옛=p.이름; if(!옛) return [];
+  대기.push({번호:Date.now()+Math.random(), 이름:옛, 원노선:DB.노선, 갈노선:'', 달:이번달(), 지난:지난담기(p)});
+  p.이름=''; 지난풀기(p,null);
+  return 일보들에(()=>true, 일보=>{
+    const 줄=[...일보.오전,...일보.오후].filter(x=>x.이름===옛);
+    줄.forEach(x=>{ x.이름=''; x.바뀜=true; });
+    return 줄.length?`${옛} 자리 비움`:'';
+  });
+}
+// 빈자리에 이름을 넣고, 그 자리의 근무를 일보에 반영합니다
+function 자리채우기(p,이름,지난){
+  p.이름=이름; 지난풀기(p,지난);
+  return 일보들에(()=>true, (일보,날)=>p.근무[날]?[0,1].map(i=>근무인가(p.근무[날][i])?일보맞추기(일보,p,i,p.근무[날][i]):'').filter(Boolean).join(', '):'');
+}
+// 이 이름의 지난 7일을 다른 시트에서 찾아 담아 옵니다
+function 지난찾아담기(이름){
+  const 옛=지난근무찾기(이름); if(!옛) return null;
+  const 지난={};
+  DB.날들.filter(x=>x.지난달).forEach(x=>{ const d=x.날;
+    지난[d]={근무:옛.근무[d].slice(), 칠:[0,1].map(i=>휴무일(옛,d,i)?1:0), 메모:옛.메모?.[d]?.slice()}; });
+  return 지난;
+}
+// 대기 명단의 사람을 n번째 자리에 넣습니다 (이미 누가 있으면 그 사람은 대기 명단으로)
+function 대기넣기(번호,n){
+  const x=대기.find(y=>y.번호===번호), p=DB.기사[n]; if(!x||!p) return;
+  if(DB.기사.some(q=>q!==p&&q.이름===x.이름)) return 알림(x.이름+' 기사는 이미 시트에 있습니다.');
+  if(p.이름&&!confirm(x.이름+' 기사를 이 자리에 넣을까요?\n'+p.이름+' 기사는 대기 명단으로 갑니다.')) return;
+  기억(); const 바뀐=자리빼기(p);
+  대기=대기.filter(y=>y!==x); 바뀐.push(...자리채우기(p,x.이름,x.지난));
+  대기저장(); 보관(); 다시그리기(); 알림([x.이름+' 기사를 넣었습니다.',...바뀐].join('\n'));
+}
+function 대기로(n){
+  const p=DB.기사[n]; if(!p?.이름) return;
+  기억(); const 이름=p.이름, 바뀐=자리빼기(p);
+  대기저장(); 보관(); 다시그리기(); 알림([이름+' 기사를 대기 명단으로 뺐습니다.',...바뀐].join('\n'));
+}
+// 갈 수 있는 노선 이름들
+function 노선목록(){
+  const 모두=['1-1번','5번','5-2번','87번','60-1번','똑버스',...Object.values(책들).map(B=>B.노선)];
+  return 모두.filter((n,k)=>모두.findIndex(m=>노선키(m)===노선키(n))===k && 노선키(n)!==노선키(DB.노선));
+}
+function 대기그리기(){
+  const 판=$('wait'); 판.hidden=!DB; if(!DB) return;
+  const 있음=대기.filter(여기대기), 보냄=대기.filter(보낸사람);
+  판.innerHTML=`<span>대기 명단${있음.length?'':' — 뺄 기사 이름을 여기로 끌어 놓으세요'}</span>`
+   +있음.map(x=>`<span class="chip" draggable="true" data-w="${x.번호}"><b>${e(x.이름)}</b>${x.갈노선?`<small>(${e(x.원노선)}에서)</small>`:''}
+      <button data-quit="${x.번호}">퇴사</button><select data-move="${x.번호}"><option value="">노선 이동…</option>${노선목록().map(n=>`<option>${e(n)}</option>`).join('')}</select></span>`).join('')
+   +보냄.map(x=>`<span class="chip sent">${e(x.이름)} → ${e(x.갈노선)} <button data-back="${x.번호}">취소</button></span>`).join('');
+}
+$('wait').onclick=ev=>{
+  const {quit,back}=ev.target.dataset;
+  if(quit){ const x=대기.find(y=>String(y.번호)===quit);
+    if(!x||!confirm(x.이름+' 기사를 퇴사 처리할까요?\n대기 명단에서 지웁니다. 지난달 시트 기록은 그대로입니다.')) return;
+    기억(); 대기=대기.filter(y=>y!==x); 대기저장(); 다시그리기(); 알림(x.이름+' 기사를 대기 명단에서 지웠습니다. 잘못했으면 ↶ 되돌리기.'); }
+  if(back){ const x=대기.find(y=>String(y.번호)===back); if(!x) return;
+    기억(); x.갈노선=''; 대기저장(); 다시그리기(); }
+};
+$('wait').onchange=ev=>{
+  const x=대기.find(y=>String(y.번호)===ev.target.dataset.move), 갈=ev.target.value; if(!x||!갈) return;
+  기억(); x.갈노선=갈; 대기저장(); 다시그리기();
+  알림(`${x.이름} 기사를 ${갈} 대기 명단으로 보냈습니다. ${갈}의 같은 달 메인시트를 열면 보입니다.`);
+};
+
 
 // 자료는 이 PC의 브라우저 안에만 보관합니다(인터넷으로 보내지 않음)
 function 보관(){
@@ -666,7 +768,7 @@ function 메인그리기(){
   DB.날들.forEach(x=>h+=`<th colspan="2" class="${색(x.날)}">${요일[new Date(x.날).getUTCDay()]}</th>`);
   h+='</tr><tr>'+DB.날들.map(x=>`<th colspan="2" class="${색(x.날)}">${x.일}</th>`).join('')+'</tr><tr>';
   // 날짜별 근무 인원 (오전, 오후)
-  DB.날들.forEach(x=>[0,1].forEach(i=>h+=`<th>${DB.기사.filter(p=>근무인가(p.근무[x.날][i])).length}</th>`));
+  DB.날들.forEach(x=>[0,1].forEach(i=>h+=`<th>${DB.기사.filter(p=>p.이름&&근무인가(p.근무[x.날][i])).length}</th>`));
   h+='</tr></thead><tbody>';
   // 차량별 구분선: 같은 차를 타는 기사 묶음의 마지막 줄을 찾아 둡니다
   const 차끝=new Set();
@@ -685,7 +787,7 @@ function 메인그리기(){
     const 수=DB.날들.filter(x=>!x.지난달).reduce((s,x)=>s+p.근무[x.날].filter(근무인가).length,0);
     if(지원인가(DB,p) && !(n>0&&지원인가(DB,DB.기사[n-1])))
       h+=`<tr class="sup"><th class="f1" colspan="3">▼ 지원 가능 기사</th><th colspan="${2+DB.날들.length*2}"></th></tr>`;
-    h+=`<tr class="${차끝.has(n)?'car':''}"><td class="f1" data-n="${n}" data-f="휴무">${e((원=>원&&원.q.휴무?원.q.휴무:p.휴무)(원노선(DB,p)))}${(원=>원?`<small>${e(원.B.노선)}</small>`:'')(원노선(DB,p))}</td><td class="f2" draggable="true" data-n="${n}" data-f="차">${e(p.차||'미지정')}</td><td class="f3" draggable="true" data-n="${n}" data-f="이름">${e(p.이름)}</td><td data-n="${n}" data-f="만근">${e(p.만근)}</td><td>${수}</td>`;
+    h+=`<tr class="${차끝.has(n)?'car':''}"><td class="f1" data-n="${n}" data-f="휴무">${e((원=>원&&원.q.휴무?원.q.휴무:p.휴무)(원노선(DB,p)))}${(원=>원?`<small>${e(원.B.노선)}</small>`:'')(원노선(DB,p))}</td><td class="f2" draggable="true" data-n="${n}" data-f="차">${e(p.차||'미지정')}</td><td class="f3${p.이름?'':' vac'}" draggable="${p.이름?'true':'false'}" data-n="${n}" data-f="이름">${p.이름?e(p.이름):'빈자리'}</td><td data-n="${n}" data-f="만근">${e(p.만근)}</td><td>${수}</td>`;
     DB.날들.forEach(x=>[0,1].forEach(i=>{
       // 지원 기사: 원래 노선의 휴무는 하늘색, 원래 노선 근무는 흐린 글씨(전/후)로 보여 줍니다(이 노선 근무로 세지 않음)
       const w=원노선(DB,p,x.날);
@@ -697,7 +799,7 @@ function 메인그리기(){
     h+='</tr>';
   });
   $('main').innerHTML=h+'</tbody>';
-  메모목록();
+  메모목록(); 대기그리기();
   if(typeof 끝고르기==='function' && window.끝준비) 끝고르기();
 }
 
@@ -717,7 +819,7 @@ function 일보그리기(){
   나눠그리기();
   if(!지금){ $('sheet').innerHTML=''; return; }
   const 날=$('date').value, d=new Date(날);
-  const 고르기=(값,지원)=>DB.기사.filter(p=>지원인가(DB,p)===지원).map(p=>`<option value="${e(p.이름)}" ${p.이름===값?'selected':''}>${e(p.이름)}${지원&&지원설명(DB,p,날)?' ('+e(지원설명(DB,p,날))+')':''}</option>`).join('');
+  const 고르기=(값,지원)=>DB.기사.filter(p=>p.이름&&지원인가(DB,p)===지원).map(p=>`<option value="${e(p.이름)}" ${p.이름===값?'selected':''}>${e(p.이름)}${지원&&지원설명(DB,p,날)?' ('+e(지원설명(DB,p,날))+')':''}</option>`).join('');
   const 목록=(값)=>'<option value=""></option>'+(String(값).includes('·')?`<option selected value="${e(값)}">${e(값)}</option>`:'')+고르기(값,false)+'<optgroup label="지원 가능">'+고르기(값,true)+'</optgroup>';
   // 칸 너비: 엑셀의 A~M 열 비율 그대로 (구분, NO, 차량, 성명, 시간3, 특이사항, 서명)
   const 열=w=>'<colgroup>'+w.map(x=>`<col style="width:${x}px">`).join('')+'</colgroup>';
@@ -765,7 +867,7 @@ function 나눠그리기(){
   if(!지금){ $('split').innerHTML=''; return; }
   const 날=$('date').value;
   const 자리=['오전','오후'].flatMap(반=>지금[반].map((x,k)=>`<option value="${반}|${k}">${반} ${e(x.차)}${x.이름?' ('+e(x.이름)+')':' (빈 자리)'}</option>`)).join('');
-  const 사람='<option value="">없음</option>'+DB.기사.filter(p=>p.근무[날]?.some(근무인가)).map(p=>`<option value="${e(p.이름)}">${e(p.이름)} (${근무인가(p.근무[날][0])?'오전':''}${근무인가(p.근무[날][1])?'오후':''})</option>`).join('');
+  const 사람='<option value="">없음</option>'+DB.기사.filter(p=>p.이름&&p.근무[날]?.some(근무인가)).map(p=>`<option value="${e(p.이름)}">${e(p.이름)} (${근무인가(p.근무[날][0])?'오전':''}${근무인가(p.근무[날][1])?'오후':''})</option>`).join('');
   $('split').innerHTML=`<b>결행 막기</b> <select id="sp자리">${자리}</select> 1회차 <select id="sp1">${사람}</select> 2회차 <select id="sp2">${사람}</select> <button id="spGo">나눠 넣기</button>`;
   // 빈 자리가 있으면 처음부터 골라 둡니다
   const 빈=[...$('sp자리').options].findIndex(o=>o.text.endsWith('(빈 자리)')); if(빈>=0) $('sp자리').selectedIndex=빈;
@@ -1026,9 +1128,9 @@ function 일보들에(날조건, 할일){
   const 결과=[];
   Object.keys(DB.일보).sort().forEach(날=>{
     if(날<오늘()||!날조건(날)) return;          // 지난 날짜 일보는 건드리지 않습니다
-    const 말=할일(DB.일보[날]); if(말) 결과.push(`${날} ${말}`);
+    const 말=할일(DB.일보[날],날); if(말) 결과.push(`${날} ${말}`);
   });
-  if(지금 && 안저장 && 날조건(연날)){ const 말=할일(지금); if(말) 결과.push(`${연날} (저장 전 일보) ${말}`); }
+  if(지금 && 안저장 && 날조건(연날)){ const 말=할일(지금,연날); if(말) 결과.push(`${연날} (저장 전 일보) ${말}`); }
   // 화면에 열려 있는 일보를 새 내용으로 바꿉니다
   if(지금 && !안저장 && DB.일보[연날]) 지금=structuredClone(DB.일보[연날]);
   return 결과;
@@ -1082,9 +1184,23 @@ function 칸반영(n,d,i,f,v){
     return 줄.length?(새?`${옛} → ${새}`:`${옛} 자리 비움`):'';
   });
   if(f==='이름'){
-    if(!값){ if(!confirm(p.이름+' 기사를 메인시트에서 삭제할까요?')) return; 기억(); DB.기사.splice(n,1); 바뀐=이름바꾸기(p.이름,''); }
-    else if(DB.기사.some(q=>q!==p&&q.이름===값)) return 알림('같은 이름이 있습니다. 1, 2처럼 구분해 주세요.');
-    else {
+    const 있는=값?DB.기사.find(q=>q!==p&&q.이름===값):null;
+    const 기다림=값?대기.find(x=>여기대기(x)&&x.이름===값):null;
+    if(!값){                                                  // 이름을 지우면 대기 명단으로
+      if(!confirm(p.이름+' 기사를 대기 명단으로 뺄까요?\n자리(휴무·차량·근무)는 빈자리로 남습니다.')) return;
+      return 대기로(Number(n));
+    } else if(있는){                                           // 다른 줄에 있는 기사를 이 자리로
+      if(!confirm(값+' 기사는 '+있는.휴무+' '+(있는.차||'미지정')+' 줄에 있습니다. 이 자리로 옮길까요?\n'
+        +(p.이름?p.이름+' 기사는 대기 명단으로 가고, ':'')+있는.휴무+' 줄은 빈자리가 됩니다.')) return;
+      기억(); const 지난=지난담기(있는);
+      바뀐=[...자리빼기(p)];
+      const 전수=대기.length; 바뀐.push(...자리빼기(있는)); 대기.length=전수;   // 옮기는 사람은 대기 명단에 남기지 않습니다
+      바뀐.push(...자리채우기(p,값,지난)); 대기저장();
+    } else if(기다림){
+      return 대기넣기(기다림.번호,Number(n));
+    } else if(!p.이름){                                        // 빈자리에 새 기사
+      기억(); 바뀐=자리채우기(p,값,지난찾아담기(값));
+    } else {                                                  // 글자 고치기 / 처음 보는 이름
       기억(); const 옛=p.이름; p.이름=값; 바뀐=이름바꾸기(옛,값);
       if(!지원인가(DB,p)&&DB.날들.some(x=>x.지난달)){
         const 기록=지난근무찾기(값);
@@ -1175,6 +1291,7 @@ $('main').oncontextmenu=ev=>{
   const {n,d,i,f}=t.dataset;
   if(f==='이름'){ // 기사명: 일반 ↔ 지원 가능 기사
     ev.preventDefault(); const p=DB.기사[n], 새=!지원인가(DB,p);
+    if(!p.이름){ if(!confirm('빈자리 줄을 통째로 지울까요?')) return; 기억(); DB.기사.splice(Number(n),1); 보관(); 다시그리기(); return; }
     if(!confirm(p.이름+(새?' 기사를 지원 가능 기사로 옮길까요?':' 기사를 일반 기사로 옮길까요?'))) return;
     기억(); DB.기사.forEach(q=>q.지원=지원인가(DB,q)); p.지원=새;
     DB.기사.sort((a,b)=>a.지원-b.지원); 보관(); 다시그리기(); return;
@@ -1225,18 +1342,31 @@ $('main').oncontextmenu=ev=>{
 });
 /* ── 마우스로 끌어 옮기기 (PC) ── */
 let 끌기=null;   // 지금 끌고 있는 칸
+// 대기 명단 <-> 시트 끌기
+let 대기끌기=null;
+$('wait').ondragstart=ev=>{ const w=ev.target.dataset?.w; if(!w) return; 대기끌기=Number(w); ev.dataTransfer.setData('text/plain',w); ev.dataTransfer.effectAllowed='move'; };
+$('wait').ondragend=()=>{ 대기끌기=null; };
+$('wait').ondragover=ev=>{ if(끌기?.f==='이름') ev.preventDefault(); };
+$('wait').ondrop=ev=>{ ev.preventDefault(); if(끌기?.f!=='이름') return; const n=끌기.n; 끌기=null; 대기로(n); };
 $('main').ondragstart=ev=>{
   const {n,f}=ev.target.dataset||{}; if(f!=='이름'&&f!=='차') return;
   끌기={n:Number(n),f}; ev.dataTransfer.setData('text/plain',f); ev.dataTransfer.effectAllowed='move';
 };
-$('main').ondragover=ev=>{ if(끌기&&ev.target.closest('td')?.dataset.f===끌기.f) ev.preventDefault(); };
+$('main').ondragover=ev=>{ const f=ev.target.closest('td')?.dataset.f; if((끌기&&f===끌기.f)||(대기끌기!==null&&f==='이름')) ev.preventDefault(); };
 $('main').ondragend=()=>{ 끌기=null; };
 $('main').ondrop=ev=>{
   ev.preventDefault();
-  const t=ev.target.closest('td'); if(!끌기||!t||t.dataset.f!==끌기.f) return;
+  const t=ev.target.closest('td');
+  if(대기끌기!==null&&t?.dataset.f==='이름'){ const 번호=대기끌기; 대기끌기=null; return 대기넣기(번호,Number(t.dataset.n)); }
+  if(!끌기||!t||t.dataset.f!==끌기.f) return;
   const a=끌기.n, b=Number(t.dataset.n), f=끌기.f; 끌기=null;
   if(a===b) return;
   const p=DB.기사[a], q=DB.기사[b];
+  if(f==='이름'&&!q.이름){                                   // 빈자리로 옮기기
+    기억(); const 이름=p.이름, 지난=지난담기(p), 전수=대기.length;
+    const 바뀐=[...자리빼기(p)]; 대기.length=전수; 바뀐.push(...자리채우기(q,이름,지난)); 대기저장();
+    보관(); 다시그리기(); return 알림([이름+' 기사를 빈자리로 옮겼습니다.',...바뀐].join('\n'));
+  }
   if(f==='이름'){
     // 사람만 맞바꿉니다. 차량·휴무·근무는 자리에 남습니다
     if(!confirm(p.이름+' ↔ '+q.이름+'\n두 기사의 자리를 맞바꿀까요? (차량·휴무·이번 달 근무는 자리에 남고, 지난 7일은 기사를 따라갑니다)')) return;
@@ -1265,8 +1395,8 @@ function 나누기(B, 이름){
 }
 function 끝고르기(){
   if(!DB){ $('lastSel').innerHTML=''; return; }
-  const 일반=DB.기사.filter(p=>!지원인가(DB,p)), 끝=일반.at(-1)?.이름;
-  $('lastSel').innerHTML=DB.기사.map(p=>`<option value="${e(p.이름)}"${p.이름===끝?' selected':''}>${e(p.이름)}</option>`).join('');
+  const 일반=DB.기사.filter(p=>!지원인가(DB,p)), 끝=일반.filter(p=>p.이름).at(-1)?.이름;
+  $('lastSel').innerHTML=DB.기사.filter(p=>p.이름).map(p=>`<option value="${e(p.이름)}"${p.이름===끝?' selected':''}>${e(p.이름)}</option>`).join('');
 }
 window.끝준비=true;
 // 휴무칸이 빈 기사: 지난 근무에서 늘 비어 있는 '연이은 이틀'을 찾습니다 (5일 근무 2일 휴무)
@@ -1336,7 +1466,7 @@ $('addMan').onclick=()=>{
 };
 $('undo').onclick=()=>{
   if(!이력.length) return 알림('되돌릴 것이 없습니다.');
-  const 옛=JSON.parse(이력.pop()); ({DB,지금,안저장,연날}=옛); $('date').value=옛.날; 보관(); 다시그리기(); 일보그리기(); 탭그리기(); 알림('한 번 되돌렸습니다.');
+  const 옛=JSON.parse(이력.pop()); ({DB,지금,안저장,연날}=옛); 대기=옛.대기||대기; 대기저장(); $('date').value=옛.날; 보관(); 다시그리기(); 일보그리기(); 탭그리기(); 알림('한 번 되돌렸습니다.');
 };
 
 $('date').onchange=()=>{일보열기();탭그리기();};
@@ -1411,7 +1541,7 @@ $('backup').onclick=()=>{
   if(!DB) return 알림('저장할 자료가 없습니다.');
   책들[DB.시트명]=DB;
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({책들,현재:DB.시트명,검사,식수})],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({책들,현재:DB.시트명,검사,식수,대기})],{type:'application/json'}));
   a.download='bus-backup-'+new Date().toLocaleDateString('sv')+'.json'; a.click();
 };
 $('restore').onchange=async ev=>{
@@ -1419,7 +1549,7 @@ $('restore').onchange=async ev=>{
        if(x.책들) Object.assign(책들,x.책들);
        else if(x.기사&&x.일보) 책들[x.시트명]=x;   // 예전(5번 전용) 백업
        else throw 0;
-       if(x.검사){ 검사=x.검사; 검사저장(); } if(x.식수?.틀){ 식수=x.식수; 식수저장(); }
+       if(x.검사){ 검사=x.검사; 검사저장(); } if(x.식수?.틀){ 식수=x.식수; 식수저장(); } if(x.대기){ 대기=x.대기; 대기저장(); }
        노선열기(x.현재||x.시트명); 알림('백업을 불러왔습니다.'); }
   catch(_){ 알림('백업 파일이 아닙니다.'); }
 };
@@ -1431,7 +1561,7 @@ const 파일주소='https://api.github.com/repos/'+저장소+'/contents/dispatch
 const 읽기=k=>{try{return localStorage.getItem(k)||'';}catch(x){return '';}};
 const 쓰기=(k,v)=>{try{ v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(x){}};
 // 자료가 바뀌었는지 비교하려고 만드는 짧은 숫자(지문)
-function 지문(){ const t=JSON.stringify(책들)+(검사.length?JSON.stringify(검사):'')+(식수.틀?JSON.stringify(식수):''); let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return t.length+':'+h; }
+function 지문(){ const t=JSON.stringify(책들)+(검사.length?JSON.stringify(검사):'')+(식수.틀?JSON.stringify(식수):'')+(대기.length?JSON.stringify(대기):''); let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return t.length+':'+h; }
 function 상태표시(){
   $('cloudState').textContent=!읽기('bus-key')?'🔑 열쇠를 먼저 넣으세요'
     :!Object.keys(책들).length?''
@@ -1474,7 +1604,7 @@ $('cloudSave').onclick=()=>일하기('GitHub에 저장하는 중…', async()=>{
   // 다른 기기에서 저장한 것이 있으면 덮어쓰기 전에 묻습니다
   if(번호 && 번호!==읽기('bus-sha') && !confirm('GitHub에 다른 기기에서 저장한(또는 이 기기가 아직 받지 않은) 자료가 있습니다.\n지금 내용으로 덮어쓸까요?')) return 알림('취소했습니다. ☁ 불러오기를 먼저 해 보세요.');
   const 올릴것=지문();
-  const r=await 요청(파일주소,{method:'PUT',body:JSON.stringify({message:'배차 자료 저장 '+new Date().toLocaleString('sv'),content:바꾸기(JSON.stringify({책들,현재:DB?.시트명,검사,식수})),...(번호?{sha:번호}:{})})});
+  const r=await 요청(파일주소,{method:'PUT',body:JSON.stringify({message:'배차 자료 저장 '+new Date().toLocaleString('sv'),content:바꾸기(JSON.stringify({책들,현재:DB?.시트명,검사,식수,대기})),...(번호?{sha:번호}:{})})});
   if(!r.ok) throw new Error('GitHub 저장 실패 ('+r.status+')');
   쓰기('bus-sha',(await r.json()).content.sha); 쓰기('bus-mark',올릴것);
   알림('GitHub에 저장했습니다. ('+new Date().toLocaleTimeString('ko-KR')+')');
@@ -1486,7 +1616,7 @@ $('cloudLoad').onclick=()=>일하기('GitHub에서 불러오는 중…', async()
   if(!r.ok) throw new Error('GitHub 읽기 실패 ('+r.status+')');
   const x=JSON.parse(await r.text());
   if((안저장 || (Object.keys(책들).length && 읽기('bus-mark')!==지문())) && !confirm('이 기기에 GitHub에 안 올린 내용이 있습니다.\n버리고 GitHub 자료로 바꿀까요?')) return 알림('취소했습니다.');
-  책들=x.책들; if(x.검사){ 검사=x.검사; 검사저장(); } if(x.식수?.틀){ 식수=x.식수; 식수저장(); } 안저장=false; 노선열기(책들[x.현재]?x.현재:Object.keys(책들)[0]);
+  책들=x.책들; if(x.검사){ 검사=x.검사; 검사저장(); } if(x.식수?.틀){ 식수=x.식수; 식수저장(); } if(x.대기){ 대기=x.대기; 대기저장(); } 안저장=false; 노선열기(책들[x.현재]?x.현재:Object.keys(책들)[0]);
   쓰기('bus-sha',번호); 쓰기('bus-mark',지문());
   알림('GitHub에서 불러왔습니다.');
 });
