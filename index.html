@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-10)</title>
+<title>노선 배차 (20261225-12)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -24,7 +24,7 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 #main thead tr:nth-child(2) th{top:24px}
 #main thead tr:nth-child(3) th{top:48px}
 #main .f1,#main .f2,#main .f3{position:sticky;z-index:1}
-#main .f1{left:0;min-width:36px}#main .f2{left:45px;min-width:46px}#main .f3{left:100px;min-width:70px}
+#main .f1{left:0;min-width:36px}#main .f2{left:var(--f2,45px);min-width:46px}#main .f3{left:var(--f3,100px);min-width:70px}
 #main thead .f1,#main thead .f2,#main thead .f3{z-index:3}
 #main td.d{cursor:pointer}
 /* ▼ 메인시트 날짜 칸 폭 조절: min-width 숫자가 작을수록 좁아집니다 */
@@ -96,12 +96,25 @@ tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
 }
 #cloudState{font-size:12px;color:#666}
 </style>
+<style>
+/* ▼ 메뉴 접기: 자주 쓰는 단추만 남기고 한 줄로 모읍니다 */
+#msg{max-height:18vh;overflow:auto;margin:3px 0}
+body.slim{margin-top:4px}
+body.slim #head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+body.slim #head .bar{margin:0}
+body.slim h1, body.slim #head label, body.slim #backup, body.slim #keySet, body.slim #cloudState, body.slim #viewMain p{display:none}
+body.slim #head button{padding:2px 7px;font-size:12px}
+body.slim #viewMain .bar{margin:4px 0}
+body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
+</style>
 <style id="page">@page{size:A4;margin:35mm 10mm 10mm}</style>
 </head>
 <body>
-<h1>노선 배차 <small>버전 20261225-10</small></h1>
+<div id="head">
+<h1>노선 배차 <small>버전 20261225-12</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx"></label>
+ <button id="slim">▲ 메뉴 접기</button>
  <button id="tabMain" class="on">메인시트</button>
  <button id="tabDay">배차일보</button>
  <button id="undo">↶ 되돌리기</button>
@@ -116,6 +129,7 @@ tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
  <span id="cloudState"></span>
 </div>
 <div class="bar" id="routes"></div>
+</div>
 <div id="msg"></div>
 <div id="viewMain"><div id="mainBox"><table id="main"></table></div>
 <div class="bar"><button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <button id="nextMonth">다음 달 만들기</button></div>
@@ -810,6 +824,34 @@ try{
 $('date').value=new Date().toLocaleDateString('sv');
 노선열기(책들[처음]?처음:Object.keys(책들)[0]);
 상태표시();
+/* ───── 메뉴 접기와 메인시트 높이 맞추기 ───── */
+// 메인시트 높이 = 창 높이에서 위 메뉴와 아래 탭을 뺀 나머지
+function 높이맞춤(){
+  const box=$('mainBox'); if($('viewMain').classList.contains('hide')) return;
+  const 위=box.getBoundingClientRect().top+window.scrollY, 아래=$('tabs').offsetHeight+44;
+  box.style.setProperty('max-height', Math.max(220, window.innerHeight-위-아래)+'px','important');
+}
+function 접기(켬){
+  document.body.classList.toggle('slim',켬);
+  $('slim').textContent=켬?'▼ 메뉴 펴기':'▲ 메뉴 접기';
+  높이맞춤();
+}
+$('slim').onclick=()=>{ const 켬=!document.body.classList.contains('slim'); 쓰기('bus-slim',켬?'1':'0'); 접기(켬); };
+window.addEventListener('resize',높이맞춤);
+// 안내 글이나 탭이 바뀌어 위치가 달라져도 다시 맞춥니다
+// 옆으로 밀 때 고정되는 차량·기사명 칸의 위치를 실제 칸 폭에 맞춥니다(PC 글꼴마다 폭이 달라서)
+function 고정칸맞춤(){
+  const 폭=c=>$('main').querySelector('thead .'+c)?.getBoundingClientRect().width||0;
+  if(!폭('f1')) return;
+  $('main').style.setProperty('--f2',폭('f1')+'px');
+  $('main').style.setProperty('--f3',(폭('f1')+폭('f2'))+'px');
+}
+new ResizeObserver(고정칸맞춤).observe($('main'));
+new ResizeObserver(높이맞춤).observe($('msg'));
+new ResizeObserver(높이맞춤).observe($('tabs'));
+new ResizeObserver(높이맞춤).observe($('viewMain'));
+// 처음에는 창 높이가 낮으면(800 미만) 접은 모양으로 엽니다
+접기(읽기('bus-slim') ? 읽기('bus-slim')==='1' : window.innerHeight<800);
 // 열 때, 다른 기기에서 새로 저장한 것이 있으면 알려 줍니다
 if(읽기('bus-key')) 원격번호().then(n=>{ if(n&&n!==읽기('bus-sha')) 알림('GitHub에 새 자료가 있습니다. ☁ 불러오기를 누르세요.'); }).catch(x=>{});
 </script>
