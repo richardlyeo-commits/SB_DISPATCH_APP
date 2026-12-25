@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>노선 배차 (20261225-01)</title>
+<title>노선 배차 (20261225-02)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -57,10 +57,15 @@ body{padding-bottom:56px}
 }
 </style>
 <!-- 인쇄 여백: 위 여백 숫자는 화면의 "위 여백" 칸에서 바꿉니다 -->
+<style>
+/* 메인시트 때문에 바뀐 줄: 노란색(화면에만) */
+tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
+@media print{ tr.chg td, tr.chg input, tr.chg select{background:transparent} }
+</style>
 <style id="page">@page{size:A4;margin:35mm 10mm 10mm}</style>
 </head>
 <body>
-<h1>노선 배차 <small>버전 20261225-01 (시험용)</small></h1>
+<h1>노선 배차 <small>버전 20261225-02 (시험용)</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx"></label>
  <button id="tabMain" class="on">메인시트</button>
@@ -228,6 +233,32 @@ function 일보만들기(DB, 날, 종류){
   });
   return 결과;
 }
+
+/* ───── 메인시트를 고치면 일보에 바로 반영 ───── */
+// 일보를 통째로 다시 짜지 않고, 바뀐 기사의 자리만 고칩니다(손으로 바꾼 순번·특이사항은 그대로)
+
+// 한 장의 일보에서, 기사 p의 한 구간(i=0 오전, 1 오후)을 메인시트 값에 맞춥니다
+function 일보맞추기(일보, p, i, 값){
+  const 반=i===0?'오전':'오후', 줄=일보[반];
+  let x=줄.find(r=>r.이름===p.이름);
+  if(!근무인가(값)){              // 근무가 없어짐 → 이름만 비웁니다(차량·시간은 남김)
+    if(!x) return '';
+    x.이름=''; if(x.비고==='1회차만') x.비고=''; x.바뀜=true;
+    return `${반} ${x.차} 자리 비움`;
+  }
+  let 새로=false;
+  if(!x){                          // 새로 근무 → 고정 차가 비어 있으면 거기, 아니면 첫 빈 차
+    x=줄.find(r=>!r.이름&&r.차===p.차)||줄.find(r=>!r.이름);
+    if(!x) return `${반} 빈 차가 없어 ${p.이름} 못 넣음`;
+    x.이름=p.이름; 새로=true;
+  }
+  const 전=x.비고;
+  if(String(값).trim()==='0.5'){ if(!x.비고) x.비고='1회차만'; }
+  else if(x.비고==='1회차만') x.비고='';
+  if(!새로 && 전===x.비고) return '';   // A↔P↔ㄱ처럼 일보 내용이 안 바뀌는 경우
+  x.바뀜=true;
+  return 새로?`${반} ${x.차}에 ${p.이름} 넣음`:`${반} ${x.차} 특이사항 바꿈`;
+}
 </script>
 
 <script>
@@ -239,7 +270,7 @@ let DB=null, 지금=null;
 let 안저장=false, 연날='';   // 저장 안 한 일보가 있는지, 그 날짜
 const 이력=[];              // 되돌리기용 이전 상태
 // 고치기 직전 모습을 기억해 둡니다(최대 30번)
-function 기억(){ 이력.push(JSON.stringify({DB,지금,안저장})); if(이력.length>30) 이력.shift(); }   // DB=전체 자료, 지금=화면에 보이는 일보
+function 기억(){ 이력.push(JSON.stringify({DB,지금,안저장,연날,날:$('date').value})); if(이력.length>30) 이력.shift(); }   // DB=전체 자료, 지금=화면에 보이는 일보
 // 엑셀 글자에 특수문자가 있어도 화면이 깨지지 않게 합니다
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const 알림=t=>$('msg').textContent=t;
@@ -309,7 +340,7 @@ function 일보그리기(){
   const 고르기=(값,지원)=>DB.기사.filter(p=>지원인가(DB,p)===지원).map(p=>`<option ${p.이름===값?'selected':''}>${e(p.이름)}</option>`).join('');
   const 목록=(값)=>'<option value=""></option>'+고르기(값,false)+'<optgroup label="지원 가능">'+고르기(값,true)+'</optgroup>';
   const 표=반=>`<table class="list"><colgroup>${[36,28,55,80,52,52,52,305,60].map(w=>`<col style="width:${w}px">`).join('')}<col class="x" style="width:30px"></colgroup><tr><th rowspan="2">구분</th><th rowspan="2">NO</th><th rowspan="2">차량</th><th rowspan="2">성명</th><th colspan="3">운행시간</th><th rowspan="2">특이사항</th><th rowspan="2">서명</th></tr><tr><th>1</th><th>2</th><th>3</th></tr>`+
-    지금[반].map((x,k)=>`<tr>${k===0?`<th rowspan="${지금[반].length}">${반}</th>`:''}<td>${k+1}</td><td><input data-b="${반}" data-k="${k}" data-f="차" value="${e(x.차)}"></td>
+    지금[반].map((x,k)=>`<tr class="${x.바뀜?'chg':''}">${k===0?`<th rowspan="${지금[반].length}">${반}</th>`:''}<td>${k+1}</td><td><input data-b="${반}" data-k="${k}" data-f="차" value="${e(x.차)}"></td>
       <td><select data-b="${반}" data-k="${k}" data-f="이름">${목록(x.이름)}</select></td>
       ${[0,1,2].map(j=>`<td><input data-b="${반}" data-k="${k}" data-f="${j}" value="${e(x.시간[j])}"></td>`).join('')}
       <td><input data-b="${반}" data-k="${k}" data-f="비고" value="${e(x.비고)}"></td><td></td><td class="noprint"><button data-del="${k}" data-b="${반}">×</button></td></tr>`).join('')+
@@ -323,7 +354,7 @@ function 일보열기(){
   const 날=$('date').value;
   if(안저장 && 날===연날) return 일보그리기();
   if(안저장 && !confirm('저장하지 않은 일보('+연날+')가 있습니다. 버릴까요?')){ $('date').value=연날; return; }
-  안저장=false; 연날=날; 이력.length=0; $('step').value='1';
+  안저장=false; 연날=날; $('step').value='1';
   지금 = DB?.일보[날] ? structuredClone(DB.일보[날]) : null;
   if(지금) $('type').value=지금.종류;
   else $('type').value={0:'공휴일',6:'토요일'}[new Date(날).getUTCDay()]||'평일';
@@ -362,6 +393,22 @@ $('file').onchange=async ev=>{
 // 메인시트를 다시 그려도 보던 위치는 그대로
 function 다시그리기(){ const box=$('mainBox'), x=box.scrollLeft, y=box.scrollTop; 메인그리기(); box.scrollLeft=x; box.scrollTop=y; }
 
+// 오늘 날짜(이 PC 기준)
+const 오늘=()=>new Date().toLocaleDateString('sv');
+
+// 오늘 이후의 저장된 일보와, 지금 만들고 있는 일보에 같은 일을 합니다
+function 일보들에(날조건, 할일){
+  const 결과=[];
+  Object.keys(DB.일보).sort().forEach(날=>{
+    if(날<오늘()||!날조건(날)) return;          // 지난 날짜 일보는 건드리지 않습니다
+    const 말=할일(DB.일보[날]); if(말) 결과.push(`${날} ${말}`);
+  });
+  if(지금 && 안저장 && 날조건(연날)){ const 말=할일(지금); if(말) 결과.push(`${연날} (저장 전 일보) ${말}`); }
+  // 화면에 열려 있는 일보를 새 내용으로 바꿉니다
+  if(지금 && !안저장 && DB.일보[연날]) 지금=structuredClone(DB.일보[연날]);
+  return 결과;
+}
+
 // 메인시트 칸 고치기
 $('main').onclick=ev=>{
   const t=ev.target, {n,d,i,f}=t.dataset;
@@ -370,15 +417,29 @@ $('main').onclick=ev=>{
   const v=prompt(d?`${p.이름} ${d} ${i==0?'오전':'오후'}\n(A, P, ㄱ, 연 …  비우면 휴무)`:`${p.이름||'새 기사'}: ${f==='차'?'차량(미지정은 비우기)':f}`, d?t.textContent:(p[f]??''));
   if(v===null) return;
   const 값=v.trim();
+  let 바뀐=[];   // 일보에서 바뀐 내용
+  // 이름을 바꾸거나 기사를 지우면 일보의 이름도 따라갑니다
+  const 이름바꾸기=(옛,새)=>일보들에(()=>true, 일보=>{
+    const 줄=[...일보.오전,...일보.오후].filter(x=>x.이름===옛);
+    줄.forEach(x=>{ x.이름=새; x.바뀜=true; });
+    return 줄.length?(새?`${옛} → ${새}`:`${옛} 자리 비움`):'';
+  });
   if(f==='이름'){
-    if(!값){ if(!confirm(p.이름+' 기사를 메인시트에서 삭제할까요?')) return; 기억(); DB.기사.splice(n,1); }
+    if(!값){ if(!confirm(p.이름+' 기사를 메인시트에서 삭제할까요?')) return; 기억(); DB.기사.splice(n,1); 바뀐=이름바꾸기(p.이름,''); }
     else if(DB.기사.some(q=>q!==p&&q.이름===값)) return 알림('같은 이름이 있습니다. 1, 2처럼 구분해 주세요.');
-    else { 기억(); p.이름=값; }
+    else { 기억(); const 옛=p.이름; p.이름=값; 바뀐=이름바꾸기(옛,값); }
   } else {
     기억();
-    if(d) p.근무[d][i]=값; else p[f]=(f==='차'&&값==='미지정')?'':값;
+    if(d){
+      p.근무[d][i]=값;
+      바뀐=일보들에(날=>날===d, 일보=>일보맞추기(일보,p,Number(i),값));
+    } else p[f]=(f==='차'&&값==='미지정')?'':값;
   }
   보관(); 다시그리기();
+  if(바뀐.length) 알림('일보에 반영했습니다.\n'+바뀐.join('\n'));
+  else if(d && d<오늘() && DB.일보[d]) 알림('지난 날짜라서 일보는 바꾸지 않았습니다.');
+  else if(d) 알림(DB.일보[d]?'일보는 바뀔 내용이 없습니다.':'이 날짜의 일보는 아직 없습니다. 만들 때 반영됩니다.');
+  else 알림('메인시트를 고쳤습니다.');
 };
 // 마우스 오른쪽 단추: 휴무 색 칠하기 / 지우기
 $('main').oncontextmenu=ev=>{
@@ -408,7 +469,7 @@ $('addMan').onclick=()=>{
 };
 $('undo').onclick=()=>{
   if(!이력.length) return 알림('되돌릴 것이 없습니다.');
-  ({DB,지금,안저장}=JSON.parse(이력.pop())); 보관(); 다시그리기(); 일보그리기(); 알림('한 번 되돌렸습니다.');
+  const 옛=JSON.parse(이력.pop()); ({DB,지금,안저장,연날}=옛); $('date').value=옛.날; 보관(); 다시그리기(); 일보그리기(); 탭그리기(); 알림('한 번 되돌렸습니다.');
 };
 
 $('date').onchange=()=>{일보열기();탭그리기();};
@@ -464,7 +525,8 @@ $('save').onclick=()=>{
   const 중복=[...new Set(이름.filter((n,i)=>이름.indexOf(n)!==i))];
   if(중복.length && !confirm('두 번 배정된 기사: '+중복.join(', ')+'\n그래도 저장할까요?')) return;
   const {바탕,남음,...저장할것}=지금;
-  DB.일보[날]=structuredClone(저장할것); 안저장=false; 보관(); 탭그리기(); 알림('저장했습니다.');
+  ['오전','오후'].forEach(반=>[저장할것,지금].forEach(z=>z[반].forEach(x=>delete x.바뀜)));
+  DB.일보[날]=structuredClone(저장할것); 안저장=false; 이력.length=0; 보관(); 탭그리기(); 일보그리기(); 알림('저장했습니다.');
 };
 window.onbeforeunload=ev=>{ if(안저장) ev.preventDefault(); };
 // 위 여백(mm)을 바꾸면 인쇄에 적용하고 기억해 둡니다
