@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-40)</title>
+<title>노선 배차 (20261225-41)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -200,7 +200,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-40</small></h1>
+<h1>노선 배차 <small>버전 20261225-41</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -1260,9 +1260,16 @@ $('main').onclick=ev=>{
   칸열기(t);
 };
 // 칸을 고친 결과를 반영합니다 (n=몇째 기사, d=날짜, i=오전0/오후1, f=차·이름 같은 앞쪽 칸)
+let 줄옮김=false;   // 방금 차번호를 넣어 줄이 옮겨 갔는지
 function 칸반영(n,d,i,f,v){
   const p=DB.기사[n];
   const 값=v.trim();
+  // 이름 앞 차번호 칸에 '이미 있는 다른 차번호'를 넣으면, 그 기사의 줄과 근무가 그 차 아래로 옮겨 갑니다
+  if(f==='차'&&p.이름&&값&&값!=='미지정'&&값!==p.차){
+    let t=-1;                                  // 그 차의 마지막 줄 (지원 가능 기사 줄은 빼고)
+    DB.기사.forEach((q,k)=>{ if(q!==p&&q.차===값&&!지원인가(DB,q)) t=k; });
+    if(t>=0){ 함께넣기(Number(n),t); 줄옮김=true; return; }
+  }
   let 바뀐=[];   // 일보에서 바뀐 내용
   // 이름을 바꾸거나 기사를 지우면 일보의 이름도 따라갑니다
   const 이름바꾸기=(옛,새)=>일보들에(()=>true, 일보=>{
@@ -1317,6 +1324,7 @@ const 칸주소=t=>t.dataset.d?`td[data-n="${t.dataset.n}"][data-d="${t.dataset.
 function 칸열기(t){
   if(!t||편집?.td===t) return;
   칸닫기(true);
+  if(!t.isConnected) return;                 // 화면이 새로 그려졌으면 옛 칸은 열지 않습니다
   const {n,d,f}=t.dataset, p=DB.기사[n];
   const 처음=d?String(p.근무[d][t.dataset.i]??''):String(f==='차'?(p.차||''):(p[f]??''));
   const 입력=document.createElement('input'); 입력.size=1; 입력.value=처음; 입력.autocomplete='off';
@@ -1358,8 +1366,8 @@ function 칸키(ev){
   else return;
   ev.preventDefault();
   const 다음=이웃칸(편집.td,행,열), 주소=다음&&칸주소(다음);
-  칸닫기(true);
-  if(주소) 칸열기($('main').querySelector(주소));
+  줄옮김=false; 칸닫기(true);
+  if(주소&&!줄옮김) 칸열기($('main').querySelector(주소));   // 줄이 옮겨 갔으면 다른 사람 칸을 열지 않습니다
 }
 // 고치던 중에 다른 칸을 누르면: 먼저 저장하고 누른 칸을 엽니다
 $('main').addEventListener('mousedown',ev=>{
@@ -1369,14 +1377,14 @@ $('main').addEventListener('mousedown',ev=>{
   if(t===편집.td) return;
   const 주소=(t.dataset.d||t.dataset.f)&&칸주소(t);
   if(ev.button===0) ev.preventDefault();
-  칸닫기(true);
-  if(주소&&ev.button===0) 칸열기($('main').querySelector(주소));
+  줄옮김=false; 칸닫기(true);
+  if(주소&&ev.button===0&&!줄옮김) 칸열기($('main').querySelector(주소));
 });
 
 // 날짜 칸 오른쪽 클릭: 메모  /  Shift + 오른쪽 클릭: 휴무 색 칠하기, 지우기
 $('main').oncontextmenu=ev=>{
   let t=ev.target.closest('td'); if(!t) return;
-  if(편집){ const 주소=칸주소(편집.td), 같은=t===편집.td; 칸닫기(true); if(같은) t=$('main').querySelector(주소); }
+  if(편집){ const 주소=칸주소(편집.td), 같은=t===편집.td; 줄옮김=false; 칸닫기(true); if(줄옮김){ ev.preventDefault(); return; } if(같은) t=$('main').querySelector(주소); }
   const {n,d,i,f}=t.dataset;
   if(f==='이름'){ // 기사명: 일반 ↔ 지원 가능 기사
     ev.preventDefault(); const p=DB.기사[n], 새=!지원인가(DB,p);
