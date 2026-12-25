@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-19)</title>
+<title>노선 배차 (20261225-22)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -69,6 +69,7 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 #sheet table.list th.half{line-height:1.6}
 #sheet table.list td.no{text-align:right;padding-right:2px}
 #sheet table.list td.noprint{border:0}
+#sheet td.insp{font-size:12px;font-weight:bold;white-space:normal}
 #sheet .spare input{color:#00a3e0;font-weight:bold}
 #sheet .foot{width:680px;text-align:right;font-weight:bold;padding-right:14px;box-sizing:border-box}
 #sheet select.two{font-size:10.5px;letter-spacing:-.5px}   /* 두 사람 이름은 작게 */
@@ -96,6 +97,21 @@ body{padding-bottom:64px}
 </style>
 <!-- 인쇄 여백: 위 여백 숫자는 화면의 "위 여백" 칸에서 바꿉니다 -->
 <style>
+/* ── 식수표 모양 (A4 2장) ── */
+#meal table{border-collapse:collapse;table-layout:fixed;width:720px;margin:0 0 16px;background:#fff;color:#000}
+#meal td{height:22px;padding:0;text-align:center;font-size:12px;overflow:hidden;white-space:pre-line;line-height:1.15}
+#meal td.b{border:1px solid #000}
+#meal td.hd{background:#ddebf7}
+#meal td.am{background:#00b0f0;color:#fff;font-weight:bold}
+#meal td.pm{background:#d9d9d9}
+#meal td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#meal td.t{white-space:nowrap;overflow:visible;text-align:left}
+#meal td.big{font-size:22px;font-weight:bold;height:34px}
+#meal td.sm{font-weight:bold;font-style:italic}
+#meal input.hand{background:#fff3a0}
+@media print{ #meal input.hand{background:transparent} }
+#meal input{width:100%;border:0;background:transparent;text-align:center;font:inherit;padding:0;color:inherit}
+@media print{ #meal{width:720px;margin:0 auto} #meal table{margin:0} #meal table+table{break-before:page} }
 /* 메인시트 때문에 바뀐 줄: 노란색(화면에만) */
 tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
 @media print{ tr.chg td, tr.chg input, tr.chg select{background:transparent} }
@@ -131,12 +147,13 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-19</small></h1>
+<h1>노선 배차 <small>버전 20261225-22</small></h1>
 <div class="bar">
- <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx"></label>
+ <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
  <button id="tabMain" class="on">메인시트</button>
  <button id="tabDay">배차일보</button>
+ <button id="tabMeal">식수표</button>
  <button id="undo">↶ 되돌리기</button>
  <button id="backup">백업 저장</button>
  <label>백업 불러오기 <input type="file" id="restore" accept=".json"></label>
@@ -170,6 +187,12 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </div>
 
 <!-- 엑셀처럼 화면 아래에 붙는 시트 탭 -->
+<div id="viewMeal" class="hide">
+ <div class="bar"><label>날짜 <input type="date" id="mdate"></label> <button id="mprint">식수표 인쇄</button>
+  <label><input type="checkbox" id="monly"> 고정 명단을 이 날짜만 고치기</label> <button id="mclear">이 날짜에 손으로 쓴 것 지우기</button></div>
+ <div class="bar" id="mnote"></div>
+ <div id="meal"></div>
+</div>
 <div id="tabs"></div>
 
 <script id="core">
@@ -592,6 +615,9 @@ function 일보그리기(){
       <td class="edge"><input data-b="${반}" data-k="${k}" data-f="비고" value="${e(x.비고)}"></td><td class="edge end"></td><td class="noprint"><button data-del="${k}" data-b="${반}">×</button></td>`);
     // 예비차량은 오전 마지막 기사 바로 아랫줄
     if(반==='오전'&&지금.예비) 줄.push(`<td class="no"></td><td></td><td></td><td class="spare" colspan="3"><input data-f="예비" value="${e(지금.예비)}"></td><td class="edge"></td><td class="edge end"></td>`);
+    // 그날 이 노선의 검사 차량은 예비차량 아랫줄에
+    const 검=반==='오전'?그날검사(날,DB.노선||DB.시트명.split('_')[0]):'';
+    if(검) 줄.push(`<td class="no"></td><td></td><td></td><td class="insp" colspan="3">${e(검)}</td><td class="edge"></td><td class="edge end"></td>`);
     while(줄.length<15) 줄.push(빈줄);       // 엑셀처럼 15줄
     const 바뀜=k=>지금[반][k]?.바뀜?'chg':'';
     return `<table class="list">${열([39,36,86,77,58,58,58,183,85,30]).replace(/<col style="width:30px">/,'<col class="x" style="width:30px">')}
@@ -661,6 +687,8 @@ function 일보열기(){
 function 탭(main){
   $('viewMain').classList.toggle('hide',!main); $('viewDay').classList.toggle('hide',main);
   $('tabMain').classList.toggle('on',main); $('tabDay').classList.toggle('on',!main);
+  $('viewMeal').classList.add('hide'); $('tabMeal').classList.remove('on');
+  $('page').textContent=`@page{size:A4;margin:${Number($('gap').value)||19}mm 4mm 6mm}`;
 }
 $('tabMain').onclick=()=>{탭(true);메인그리기();탭그리기();};
 $('tabDay').onclick=()=>{탭(false);일보열기();탭그리기();};
@@ -670,13 +698,151 @@ $('tabs').onclick=ev=>{
   if(day){ const 전=$('date').value; $('date').value=day; 탭(false); 일보열기(); if($('date').value!==day&&전) $('date').value=전; 탭그리기(); }
 };
 
+/* ── 차량 검사일정: '검사일정' 시트(날짜, 노선, 차번호, 내용)를 읽어 일보에 적습니다 ── */
+let 검사=[];
+try{ 검사=JSON.parse(localStorage.getItem('bus-insp'))||[]; }catch(x){}
+const 검사저장=()=>{ try{localStorage.setItem('bus-insp',JSON.stringify(검사));}catch(x){} };
+const 노선만=v=>String(v??'').replace(/번|\s/g,'');           // "5번"과 "5"를 같게
+function 검사읽기(wb){
+  return XLSX.utils.sheet_to_json(wb.Sheets['검사일정'],{header:1,defval:''}).map(r=>{
+    // 엑셀 날짜는 숫자로 들어 있어서 연-월-일 글자로 바꿉니다
+    const 날=typeof r[0]==='number'?new Date(Math.round((r[0]-25569)*86400000)).toISOString().slice(0,10):String(r[0]).slice(0,10);
+    return {날,노선:노선만(r[1]),차:String(r[2]).trim(),내용:String(r[3]).trim()};
+  }).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.날)&&x.차);
+}
+const 그날검사=(날,노선)=>검사.filter(x=>x.날===날&&x.노선===노선만(노선)).map(x=>(x.차+' '+x.내용).trim()).join(' / ');
+
+/* ───── 식수표 ─────
+   틀 = 식수집계표 엑셀에서 읽은 글자(고정 명단 포함). 이름은 프로그램 안에 넣지 않고 파일에서 읽습니다.
+   손 = 화면에서 직접 고친 칸 (날짜별) */
+let 식수={틀:null,합침:[],손:{}};
+try{ 식수=JSON.parse(localStorage.getItem('bus-meal'))||식수; }catch(x){}
+const 식수저장=()=>{ try{localStorage.setItem('bus-meal',JSON.stringify(식수));}catch(x){} };
+function 식수틀읽기(wb){
+  const 이름들=wb.SheetNames.filter(n=>/^\d+월\s*\d+일/.test(n)&&wb.Sheets[n].A1?.v==='식수집계표');
+  if(!이름들.length) return null;
+  // 시트 한 장의 글자를 모읍니다
+  const 읽=n=>{ const ws=wb.Sheets[n], o={};
+    for(let r=0;r<83;r++) for(let c=0;c<20;c++){ const a=XLSX.utils.encode_cell({r,c}), v=ws[a]?.v;
+      if(v!==undefined&&v!=='') o[a]=String(v); }
+    return o; };
+  const 끝=이름들[이름들.length-1], 틀=읽(끝), 날별={};
+  // 고정 명단은 날마다 조금씩 달라서, 날짜별로 다른 칸만 따로 적어 둡니다
+  이름들.forEach(n=>{ const m=n.match(/^(\d+)월\s*(\d+)일/), o=읽(n), 다름={};
+    new Set([...Object.keys(틀),...Object.keys(o)]).forEach(a=>{ if(o[a]!==틀[a]) 다름[a]=o[a]||''; });
+    날별[Number(m[1])+'-'+Number(m[2])]=다름; });
+  return {틀, 날별, 합침:(wb.Sheets[끝]['!merges']||[]).filter(m=>m.s.c<20&&m.s.r<83)};
+}
+// 일보에서 가져오는 자리: [노선, 차량열, 이름열, 오전 첫 줄, 오전 줄수, 오후 첫 줄, 오후 줄수]
+const 식수자리=[['1-1','J','K',6,12,20,12],['5','Q','R',6,12,20,12],['5-2','J','K',47,10,59,10],
+  ['87','Q','R',47,7,59,7],['똑버스','J','K',73,2,76,2],['60-1','Q','R',73,2,76,2]];
+function 식수값(날){
+  const 알릴=[], md=Number(날.slice(5,7))+'-'+Number(날.slice(8,10));
+  const 값={...식수.틀,...(식수.날별?.[md]||{})};
+  if(!식수.날별?.[md]) 알릴.push('고정 명단: 이 날짜의 식수 시트가 없어 마지막 시트를 사용');
+  const 책=Object.values(책들).map(B=>DB&&B.시트명===DB.시트명?DB:B);
+  식수자리.forEach(([노선,차,이,a,an,b,bn])=>{
+    // 지난번 엑셀의 이름이 남지 않게 먼저 비웁니다
+    [[a,an],[b,bn]].forEach(([첫,수])=>{ for(let k=0;k<수;k++){ 값[차+(첫+k)]=''; 값[이+(첫+k)]=''; } });
+    const B=책.find(B=>노선만(노선이름(B))===노선&&B.날들.some(x=>x.날===날&&!x.지난달));
+    const 일=B?.일보[날];
+    const 말=노선==='똑버스'?'똑버스':노선+'번';
+    if(!일) return 알릴.push(말+(B?': 저장된 일보 없음':': 자료 없음'));
+    [['오전',a,an],['오후',b,bn]].forEach(([반,첫,수])=>{
+      일[반].slice(0,수).forEach((x,k)=>{ 값[차+(첫+k)]=x.차; 값[이+(첫+k)]=x.이름; });
+      if(일[반].length>수) 알릴.push(`${말} ${반}: ${일[반].length}줄 중 ${수}줄만 들어감`);
+    });
+  });
+  // 고정 명단: "이 날짜부터 계속" 고친 것을 날짜 순서대로 덮어씁니다
+  (식수.고정||[]).filter(x=>x.날<=날).sort((x,y)=>x.날.localeCompare(y.날)).forEach(x=>값[x.a]=x.v);
+  Object.assign(값,식수.손[날]||{});          // 그날만 손으로 쓴 것이 가장 우선
+  // 인원 수는 이름이 적힌 칸만 셉니다 (한 칸에 "갑·을"이면 2명)
+  const 세기=(열,...구간)=>구간.reduce((n,[x,y])=>{ for(let r=x;r<=y;r++){ const v=String(값[열+r]||'').trim(); if(v) n+=v.split('·').length; } return n; },0);
+  const 왼=세기('B',[6,10],[13,20],[23,24],[27,31])+세기('C',[35,40]);
+  const 합={J33:세기('K',[6,31]),Q33:세기('R',[6,31]),Q40:세기('R',[36,39]),B51:세기('C',[47,50],[52,80]),
+    J69:세기('K',[47,68]),Q69:세기('R',[47,68]),J79:세기('K',[73,77]),Q79:세기('R',[73,77])};
+  const 모두=왼+Object.values(합).reduce((x,y)=>x+y,0);
+  Object.entries(합).forEach(([k,v])=>값[k]=v+'명');
+  값.R80=String(왼); 값.S80=모두+'명';
+  return {값,알릴};
+}
+const 고정칸=a=>{ const {r,c}=XLSX.utils.decode_cell(a); return c<=5||(c>=14&&r>=35&&r<=38); };
+function 식수그리기(){
+  const 날=$('mdate').value;
+  if(!식수.틀){ $('mnote').textContent=''; $('meal').innerHTML='<p>먼저 ① 엑셀 불러오기에서 식수집계표 파일을 한 번 불러오세요.</p>'; return; }
+  if(!날) return;
+  const {값,알릴}=식수값(날), d=new Date(날);
+  값.Q3=값.Q44=`${d.getUTCMonth()+1}월${String(d.getUTCDate()).padStart(2,'0')}일(${요일[d.getUTCDay()]})`;
+  ['Q2','I19','L19','P19','S19','I58','L58','P58','S58','I75','P75','I78','P78'].forEach(a=>delete 값[a]); // 엑셀의 칸 표시(C7 등)는 안 찍음
+  if(값.H76==='오전') 값.H76='오후';
+  $('mnote').textContent=(알릴.length?'⚠ 확인: '+알릴.join(' / '):'✔ 모든 노선을 가져왔습니다.')+'  (칸을 눌러 직접 고칠 수 있습니다)';
+  const 폭=[28,48,48,28,22,22,13,26,26,48,52,26,26,13,26,26,48,52,26,26];
+  const 덮임=new Set(), 크기={};
+  식수.합침.forEach(m=>{ 크기[m.s.r+','+m.s.c]=[m.e.r-m.s.r+1,m.e.c-m.s.c+1];
+    for(let r=m.s.r;r<=m.e.r;r++) for(let c=m.s.c;c<=m.e.c;c++) if(r!==m.s.r||c!==m.s.c) 덮임.add(r+','+c); });
+  const 고칠=/^(식수집계표|월암영업소|위와|확인자|\(인\))/;
+  const 장=(첫,끝,표끝)=>{
+    let h='<table><colgroup>'+폭.map(w=>`<col style="width:${w/623*720}px">`).join('')+'</colgroup>';
+    for(let r=첫;r<=끝;r++){ h+='<tr>';
+      for(let c=0;c<20;c++){ if(덮임.has(r+','+c)) continue;
+        const a=XLSX.utils.encode_cell({r,c}), v=값[a]??'', [rs,cs]=크기[r+','+c]||[1,1], 줄=r+1;
+        const 표=c!==6&&c!==13&&줄<=표끝&&줄>=(첫<40?4:45);
+        const cls=[표?'b':'',
+          표&&/^(영업소|정비사|미화|삼영씨엔지|※.*|1-1번|5번|P9901|1-5번|5-2번|87번|똑버스01|60-1번)/s.test(v)&&cs>=5?'hd':'',
+          /^오전/.test(v)?'am':v==='오후'?'pm':'',
+          v==='식수집계표'?'big':'', /^(월암영업소|위와|확인자)/.test(v)?'t':'', /명$/.test(v)?'sm':''].join(' ');
+        // 표 안의 빈칸·이름·차량은 눌러서 고칠 수 있게
+        const 입력=a!=='R80'&&표&&cs===1&&rs===1&&!/명$/.test(v)&&!고칠.test(v);
+        const 글=(rs>2&&/^오/.test(v))?v.split('').join('\n'):v;
+        h+=`<td class="${cls}"${/명$/.test(v)||a==='R80'?` data-n="${a}"`:''}${rs>1?` rowspan="${rs}"`:''}${cs>1?` colspan="${cs}"`:''}>${입력?`<input data-a="${a}" value="${e(v)}"${식수.손[날]?.[a]!==undefined?' class="hand"':''}>`:e(글)}</td>`;
+      }
+      h+='</tr>';
+    }
+    return h+'</table>';
+  };
+  $('meal').innerHTML=장(0,41,40)+장(42,82,80);
+}
+$('meal').onchange=ev=>{ const a=ev.target.dataset.a; if(!a) return;
+  const 날=$('mdate').value, v=ev.target.value;
+  if(고정칸(a)&&!$('monly').checked){
+    // 고정 명단: 이 날짜부터 계속. 뒤 날짜에 적어 둔 같은 칸의 예전 값은 지웁니다
+    식수.고정=(식수.고정||[]).filter(x=>!(x.a===a&&x.날>=날)); 식수.고정.push({날,a,v});
+    if(식수.손[날]) delete 식수.손[날][a];
+    ev.target.classList.remove('hand');
+  }else{ (식수.손[날]??={})[a]=v; ev.target.classList.add('hand'); }
+  식수저장();
+  // 화면을 다시 그리면 다음 칸의 커서가 사라지므로, 인원 수 칸만 새로 씁니다
+  const {값}=식수값($('mdate').value);
+  $('meal').querySelectorAll('td[data-n]').forEach(t=>t.textContent=값[t.dataset.n]); 상태표시(); };
+$('mdate').onchange=식수그리기;
+$('mclear').onclick=()=>{ const 날=$('mdate').value;
+  if(!식수.손[날]||!confirm(날+' 에 손으로 쓴 칸(노란색)을 모두 지울까요?')) return;
+  delete 식수.손[날]; 식수저장(); 식수그리기(); 상태표시(); };
+$('mprint').onclick=()=>window.print();
+$('tabMeal').onclick=()=>{
+  $('viewMain').classList.add('hide'); $('viewDay').classList.add('hide'); $('viewMeal').classList.remove('hide');
+  $('tabMain').classList.remove('on'); $('tabDay').classList.remove('on'); $('tabMeal').classList.add('on');
+  $('page').textContent='@page{size:A4;margin:8mm 6mm 4mm}';       // 식수표용 인쇄 여백
+  if(!$('mdate').value) $('mdate').value=$('date').value;
+  식수그리기();
+};
+
 // 엑셀 불러오기: 여러 파일을 한꺼번에 고를 수 있습니다
 $('file').onchange=async ev=>{
   const 파일들=[...ev.target.files]; ev.target.value='';
   if(!파일들.length || !버려도되나()) return;
   const 결과=[]; let 마지막='';
   for(const f of 파일들){
-    try{ const 새=엑셀읽기(XLSX.read(await f.arrayBuffer()),XLSX);
+    try{ const wb=XLSX.read(await f.arrayBuffer());
+      if(wb.SheetNames.includes('검사일정')){
+        const 새검사=검사읽기(wb); if(!새검사.length) throw new Error('검사일정 내용이 없습니다.');
+        검사=새검사; 검사저장(); 일보그리기(); 상태표시();
+        결과.push(`검사일정 ${검사.length}건을 읽었습니다 (${검사[0].날} ~ ${검사.map(x=>x.날).sort().pop()})`); continue; }
+      if(wb.SheetNames.includes('설정')){
+        const 틀=식수틀읽기(wb); if(!틀) throw new Error('식수집계표 날짜 시트를 찾지 못했습니다.');
+        식수={...틀,손:식수.손,고정:식수.고정}; 식수저장(); 식수그리기(); 상태표시();
+        결과.push('식수표 틀(고정 명단)을 읽었습니다. "식수표" 단추를 누르세요.'); continue; }
+      const 새=엑셀읽기(wb,XLSX);
       if(책들[새.시트명] && !confirm(새.시트명+' 는 이미 있습니다. 화면에서 고친 내용을 버리고 엑셀 내용으로 바꿀까요?')) continue;
       const 첫날=새.날들.find(x=>x.지난달)?.날;
       const 전=Object.values(책들).find(B=>B.시트명!==새.시트명&&B.노선===새.노선&&첫날&&B.날들.some(x=>x.날===첫날&&!x.지난달));
@@ -948,7 +1114,7 @@ $('backup').onclick=()=>{
   if(!DB) return 알림('저장할 자료가 없습니다.');
   책들[DB.시트명]=DB;
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({책들,현재:DB.시트명})],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({책들,현재:DB.시트명,검사,식수})],{type:'application/json'}));
   a.download='bus-backup-'+new Date().toLocaleDateString('sv')+'.json'; a.click();
 };
 $('restore').onchange=async ev=>{
@@ -956,6 +1122,7 @@ $('restore').onchange=async ev=>{
        if(x.책들) Object.assign(책들,x.책들);
        else if(x.기사&&x.일보) 책들[x.시트명]=x;   // 예전(5번 전용) 백업
        else throw 0;
+       if(x.검사){ 검사=x.검사; 검사저장(); } if(x.식수?.틀){ 식수=x.식수; 식수저장(); }
        노선열기(x.현재||x.시트명); 알림('백업을 불러왔습니다.'); }
   catch(_){ 알림('백업 파일이 아닙니다.'); }
 };
@@ -967,7 +1134,7 @@ const 파일주소='https://api.github.com/repos/'+저장소+'/contents/dispatch
 const 읽기=k=>{try{return localStorage.getItem(k)||'';}catch(x){return '';}};
 const 쓰기=(k,v)=>{try{ v?localStorage.setItem(k,v):localStorage.removeItem(k);}catch(x){}};
 // 자료가 바뀌었는지 비교하려고 만드는 짧은 숫자(지문)
-function 지문(){ const t=JSON.stringify(책들); let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return t.length+':'+h; }
+function 지문(){ const t=JSON.stringify(책들)+(검사.length?JSON.stringify(검사):'')+(식수.틀?JSON.stringify(식수):''); let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return t.length+':'+h; }
 function 상태표시(){
   $('cloudState').textContent=!읽기('bus-key')?'🔑 열쇠를 먼저 넣으세요'
     :!Object.keys(책들).length?''
@@ -1010,7 +1177,7 @@ $('cloudSave').onclick=()=>일하기('GitHub에 저장하는 중…', async()=>{
   // 다른 기기에서 저장한 것이 있으면 덮어쓰기 전에 묻습니다
   if(번호 && 번호!==읽기('bus-sha') && !confirm('GitHub에 다른 기기에서 저장한(또는 이 기기가 아직 받지 않은) 자료가 있습니다.\n지금 내용으로 덮어쓸까요?')) return 알림('취소했습니다. ☁ 불러오기를 먼저 해 보세요.');
   const 올릴것=지문();
-  const r=await 요청(파일주소,{method:'PUT',body:JSON.stringify({message:'배차 자료 저장 '+new Date().toLocaleString('sv'),content:바꾸기(JSON.stringify({책들,현재:DB?.시트명})),...(번호?{sha:번호}:{})})});
+  const r=await 요청(파일주소,{method:'PUT',body:JSON.stringify({message:'배차 자료 저장 '+new Date().toLocaleString('sv'),content:바꾸기(JSON.stringify({책들,현재:DB?.시트명,검사,식수})),...(번호?{sha:번호}:{})})});
   if(!r.ok) throw new Error('GitHub 저장 실패 ('+r.status+')');
   쓰기('bus-sha',(await r.json()).content.sha); 쓰기('bus-mark',올릴것);
   알림('GitHub에 저장했습니다. ('+new Date().toLocaleTimeString('ko-KR')+')');
@@ -1022,7 +1189,7 @@ $('cloudLoad').onclick=()=>일하기('GitHub에서 불러오는 중…', async()
   if(!r.ok) throw new Error('GitHub 읽기 실패 ('+r.status+')');
   const x=JSON.parse(await r.text());
   if((안저장 || (Object.keys(책들).length && 읽기('bus-mark')!==지문())) && !confirm('이 기기에 GitHub에 안 올린 내용이 있습니다.\n버리고 GitHub 자료로 바꿀까요?')) return 알림('취소했습니다.');
-  책들=x.책들; 안저장=false; 노선열기(책들[x.현재]?x.현재:Object.keys(책들)[0]);
+  책들=x.책들; if(x.검사){ 검사=x.검사; 검사저장(); } if(x.식수?.틀){ 식수=x.식수; 식수저장(); } 안저장=false; 노선열기(책들[x.현재]?x.현재:Object.keys(책들)[0]);
   쓰기('bus-sha',번호); 쓰기('bus-mark',지문());
   알림('GitHub에서 불러왔습니다.');
 });
