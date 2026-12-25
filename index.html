@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>노선 배차 (20261225-02)</title>
+<title>노선 배차 (20261225-04)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -18,7 +18,7 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 /* 메인시트: 위 머리글과 왼쪽 이름 칸이 고정됩니다 */
 #mainBox{overflow:auto;max-height:78vh;border:1px solid #888}
 #main{border-collapse:separate;border-spacing:0}
-#main td,#main th{border-width:0 1px 1px 0;background:#fff;min-width:14px;height:22px}
+#main td,#main th{border-width:0 1px 1px 0;background:#fff;min-width:30px;height:22px}
 #main thead th{position:sticky;top:0;background:#eef;z-index:2}
 #main thead tr:nth-child(2) th{top:24px}
 #main thead tr:nth-child(3) th{top:48px}
@@ -26,6 +26,14 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 #main .f1{left:0;min-width:36px}#main .f2{left:45px;min-width:46px}#main .f3{left:100px;min-width:70px}
 #main thead .f1,#main thead .f2,#main thead .f3{z-index:3}
 #main td.d{cursor:pointer}
+/* ▼ 메인시트 날짜 칸 폭 조절: min-width 숫자가 작을수록 좁아집니다 */
+#main td.d{min-width:18px;padding:0 1px;font-size:11px}
+/* ▼ 날짜 위의 요일·날짜·인원수 줄도 같이 좁게 */
+#main thead tr:nth-child(3) th{min-width:18px;padding:0 1px;font-size:11px}
+#main thead tr:nth-child(-n+2) th[colspan]{padding:0 1px;font-size:12px}
+/* ▼ 같은 날짜의 오전·오후 사이 세로줄 없애기 (이 두 줄을 지우면 줄이 다시 생깁니다) */
+#main td.d[data-i="0"]{border-right-width:0}                /* 기사 칸: 오전 칸의 오른쪽 줄 */
+#main thead tr:nth-child(3) th:nth-child(odd){border-right-width:0}   /* 인원수 칸 */
 #main .sat{color:#0b51c1}#main .sun{color:#c00}
 #main td.prev{background:#eee}
 #main tr.sup th{background:#fff2b8;text-align:left}
@@ -65,7 +73,7 @@ tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
 <style id="page">@page{size:A4;margin:35mm 10mm 10mm}</style>
 </head>
 <body>
-<h1>노선 배차 <small>버전 20261225-02 (시험용)</small></h1>
+<h1>노선 배차 <small>버전 20261225-04 (시험용)</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx"></label>
  <button id="tabMain" class="on">메인시트</button>
