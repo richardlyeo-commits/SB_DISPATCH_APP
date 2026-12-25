@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-29)</title>
+<title>노선 배차 (20261225-30)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -102,6 +102,9 @@ body{padding-bottom:64px}
 /* ── 식수표 모양 (A4 2장) ── */
 #meal table{border-collapse:collapse;table-layout:fixed;width:720px;margin:0 0 16px;background:#fff;color:#000}
 #meal td{height:22px;padding:0;text-align:center;font-size:12px;overflow:hidden;white-space:pre-line;line-height:1.15}
+#meal .pg{position:relative;width:720px}
+#meal img.wm{position:absolute;left:12%;top:36%;width:76%;opacity:.13;mix-blend-mode:multiply;pointer-events:none;z-index:1;-webkit-print-color-adjust:exact;print-color-adjust:exact}   /* 로고를 은은하게 */
+#meal tr.sign td{height:42px!important;vertical-align:bottom}      /* 확인 글은 표에서 조금 아래 */
 #meal td{border:0}                    /* 기본은 선 없음 */
 #meal td.b{border:1px solid #000}      /* 표 안쪽만 선 */
 #meal td.hd{background:#ddebf7}
@@ -116,7 +119,7 @@ body{padding-bottom:64px}
 #meal input.hand{background:#fff3a0}
 @media print{ #meal input.hand{background:transparent} }
 #meal input{width:100%;border:0;background:transparent;text-align:center;font:inherit;padding:0;color:inherit}
-@media print{ #meal{width:720px;margin:0 auto} #meal table{margin:0} #meal table+table{break-before:page} }
+@media print{ #meal{width:720px;margin:0 auto} #meal table{margin:0} #meal .pg+.pg{break-before:page} }
 /* 메모가 있는 칸: 오른쪽 위 빨간 세모 */
 #main td.memo{background-image:linear-gradient(225deg,#e00 7px,transparent 7px)!important}
 #memos{font-size:13px;margin:4px 0}
@@ -161,7 +164,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-29</small></h1>
+<h1>노선 배차 <small>버전 20261225-30</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -763,6 +766,33 @@ const 그날검사=(날,노선)=>검사.filter(x=>x.날===날&&x.노선===노선
 let 식수={틀:null,합침:[],손:{}};
 try{ 식수=JSON.parse(localStorage.getItem('bus-meal'))||식수; }catch(x){}
 const 식수저장=()=>{ try{localStorage.setItem('bus-meal',JSON.stringify(식수));}catch(x){} };
+// 파일 속 첫 번째 그림(회사 로고)을 작게 줄여 가져옵니다
+async function 로고읽기(바이트){
+  const f=XLSX.read(바이트,{bookFiles:true}).files||{};
+  const 이름=Object.keys(f).find(n=>/xl\/media\/image1\.png$/i.test(n)); if(!이름) return '';
+  const 그림=await createImageBitmap(new Blob([new Uint8Array(f[이름].content)],{type:'image/png'}));
+  const c=document.createElement('canvas'); c.width=Math.min(884,그림.width); c.height=Math.round(그림.height*c.width/그림.width);
+  c.getContext('2d').drawImage(그림,0,0,c.width,c.height);
+  // 흰 바탕은 투명하게, 글자와 마크는 또렷한 회색으로 바꿉니다
+  const g=c.getContext('2d'), 점=g.getImageData(0,0,c.width,c.height), v=점.data;
+  const 가로=c.width, 세로=c.height, 원=new Float32Array(가로*세로);
+  for(let n=0;n<원.length;n++) 원[n]=(v[n*4]+v[n*4+1]+v[n*4+2])/3;      // 점마다 밝기
+  // 흐린 그림을 하나 만들어, 원본과의 차이만큼 테두리를 강하게 합니다(선명하게)
+  let 흐림=원.slice();
+  const 번짐=(간격,줄간격,길이,줄수,r=6)=>{ const 새=new Float32Array(흐림.length);
+    for(let y=0;y<줄수;y++){ const 값=x=>흐림[y*줄간격+Math.max(0,Math.min(길이-1,x))*간격];
+      let 합=0; for(let x=-r;x<=r;x++) 합+=값(x);
+      for(let x=0;x<길이;x++){ 새[y*줄간격+x*간격]=합/(2*r+1); 합+=값(x+r+1)-값(x-r); } }
+    흐림=새; };
+  for(let 번=0;번<3;번++){ 번짐(1,가로,가로,세로); 번짐(가로,1,세로,가로); }
+  for(let n=0;n<원.length;n++){
+    const i=n*4, 선명=원[n]+2.2*(원[n]-흐림[n]);
+    v[i+3]=Math.max(0,Math.min(255,(245-원[n])*6))*v[i+3]/255;          // 흰색에 가까울수록 투명
+    v[i]=v[i+1]=v[i+2]=Math.max(0,Math.min(255,(선명-130)*1.4));        // 남는 부분은 또렷하게
+  }
+  g.putImageData(점,0,0);
+  return c.toDataURL('image/png');
+}
 function 식수틀읽기(wb){
   const 이름들=wb.SheetNames.filter(n=>/^\d+월\s*\d+일/.test(n)&&wb.Sheets[n].A1?.v==='식수집계표');
   if(!이름들.length) return null;
@@ -823,17 +853,16 @@ function 식수그리기(){
   $('mnote').textContent=(알릴.length?'⚠ 확인: '+알릴.join(' / '):'✔ 모든 노선을 가져왔습니다.')+'  (칸을 눌러 직접 고칠 수 있습니다)';
   const 폭=[28,48,48,28,22,22,13,26,26,48,52,26,26,13,26,26,48,52,26,26];
   const 덮임=new Set(), 크기={};
-  식수.합침.forEach(m=>{ 크기[m.s.r+','+m.s.c]=[m.e.r-m.s.r+1,m.e.c-m.s.c+1];
+  [...식수.합침,{s:{r:33,c:7},e:{r:33,c:12}}].forEach(m=>{ 크기[m.s.r+','+m.s.c]=[m.e.r-m.s.r+1,m.e.c-m.s.c+1];
     for(let r=m.s.r;r<=m.e.r;r++) for(let c=m.s.c;c<=m.e.c;c++) if(r!==m.s.r||c!==m.s.c) 덮임.add(r+','+c); });
   const 고칠=/^(식수집계표|월암영업소|위와|확인자|\(인\))/;
   const 장=(첫,끝,표끝)=>{
-    let h='<table><colgroup>'+폭.map(w=>`<col style="width:${w/623*720}px">`).join('')+'</colgroup>';
-    for(let r=첫;r<=끝;r++){ if(r===1) continue; h+='<tr>';   // 2행은 엑셀에서 숨긴 줄
+    let h='<div class="pg">'+(식수.로고?`<img class="wm" src="${식수.로고}" alt="">`:'')+'<table><colgroup>'+폭.map(w=>`<col style="width:${w/623*720}px">`).join('')+'</colgroup>';
+    for(let r=첫;r<=끝;r++){ if(r===1) continue; h+=(r===40||r===80)?'<tr class="sign">':'<tr>';   // 2행은 엑셀에서 숨긴 줄
       for(let c=0;c<20;c++){ if(덮임.has(r+','+c)) continue;
         const a=XLSX.utils.encode_cell({r,c}), v=값[a]??'', [rs,cs]=크기[r+','+c]||[1,1], 줄=r+1;
-        // 내용이 없는 아래쪽 자리(1-1번 아래, 2장 1-5번 아래)는 선을 긋지 않습니다
-        const 빈자리=(c>=7&&c<=12&&줄>=34&&줄<=40)||(c<=5&&줄>=52);
-        const 표=!빈자리&&c!==6&&c!==13&&줄<=표끝&&줄>=(첫<40?4:45);
+        // 1-1번 아래·1-5번 아래의 빈 곳도 오른쪽 노선에 맞춰 표를 긋습니다
+        const 표=c!==6&&c!==13&&줄<=표끝&&줄>=(첫<40?4:45);
         const cls=[표?'b':'',
           표&&/^(영업소|정비사|미화|삼영씨엔지|※.*|1-1번|5번|P9901|1-5번|5-2번|87번|똑버스01|60-1번)/s.test(v)&&cs>=5?'hd':'',
           /^오전/.test(v)?'am':v==='오후'?'pm':'',
@@ -845,7 +874,7 @@ function 식수그리기(){
       }
       h+='</tr>';
     }
-    return h+'</table>';
+    return h+'</table></div>';
   };
   $('meal').innerHTML=장(0,41,40)+장(42,82,80);
 }
@@ -888,14 +917,14 @@ $('file').onchange=async ev=>{
   if(!파일들.length || !버려도되나()) return;
   const 결과=[]; let 마지막='';
   for(const f of 파일들){
-    try{ const wb=XLSX.read(await f.arrayBuffer());
+    try{ const 바이트=await f.arrayBuffer(); const wb=XLSX.read(바이트);
       if(wb.SheetNames.includes('검사일정')){
         const 새검사=검사읽기(wb); if(!새검사.length) throw new Error('검사일정 내용이 없습니다.');
         검사=새검사; 검사저장(); 일보그리기(); 상태표시();
         결과.push(`검사일정 ${검사.length}건을 읽었습니다 (${검사[0].날} ~ ${검사.map(x=>x.날).sort().pop()})`); continue; }
       if(wb.SheetNames.includes('설정')){
         const 틀=식수틀읽기(wb); if(!틀) throw new Error('식수집계표 날짜 시트를 찾지 못했습니다.');
-        식수={...틀,손:식수.손,고정:식수.고정}; 식수저장(); 식수그리기(); 상태표시();
+        식수={...틀,손:식수.손,고정:식수.고정,로고:await 로고읽기(바이트).catch(()=>'')||식수.로고}; 식수저장(); 식수그리기(); 상태표시();
         결과.push('식수표 틀(고정 명단)을 읽었습니다. "식수표" 단추를 누르세요.'); continue; }
       const 새=엑셀읽기(wb,XLSX);
       if(책들[새.시트명] && !confirm(새.시트명+' 는 이미 있습니다. 화면에서 고친 내용을 버리고 엑셀 내용으로 바꿀까요?\n(취소해도 엑셀의 메모는 가져옵니다)')){
