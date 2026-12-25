@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-30)</title>
+<title>노선 배차 (20261225-31)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -96,6 +96,13 @@ body{padding-bottom:64px}
  #sheet col.x{display:none}
  #sheet table.list{width:680px}
 }
+/* ── 엑셀처럼: 고르고 있는 칸은 초록 테두리 (화면에서만, 인쇄에는 안 나옴) ── */
+@media screen{
+  #sheet td:focus-within, #meal td:focus-within, #main td.편집{outline:2px solid #107c41;outline-offset:-2px}
+  #sheet td input:focus, #sheet td select:focus, #meal td input:focus, #main td input{outline:none}
+  #sheet td input, #meal td input, #main td input{cursor:cell}
+}
+#main td input{width:100%;min-width:0;border:0;padding:0;margin:0;background:transparent;text-align:center;font:inherit;color:inherit}
 </style>
 <!-- 인쇄 여백: 위 여백 숫자는 화면의 "위 여백" 칸에서 바꿉니다 -->
 <style>
@@ -164,7 +171,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-30</small></h1>
+<h1>노선 배차 <small>버전 20261225-31</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -231,6 +238,24 @@ function 시각(v){
   return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 }
 
+// 특이사항에 시각이 숫자(예: 0.4805555…)로 들어온 것을 "11:32" 모양으로 바꿉니다. 0.5 같은 짧은 숫자는 그대로 둡니다
+function 비고글(v){ return /^0\.\d{5,}$/.test(String(v))?시각(Number(v)):v; }
+
+// 예전 버전으로 읽은 자료는 4회차가 특이사항에 숫자(0.48…)로 들어 있습니다. 4회차 칸으로 옮겨 줍니다
+function 회차맞춤(일보){
+  if(!일보||일보.회차) return 일보;
+  const 숫자=v=>/^0\.\d{5,}$/.test(String(v));
+  const 회차=['오전','오후'].map(반=>{
+    if(!일보[반].some(x=>숫자(x.비고))) return 3;
+    일보[반].forEach(x=>{ const 넷=숫자(x.비고); x.시간=[0,1,2].map(j=>x.시간[j]??'').concat(넷?시각(Number(x.비고)):''); if(넷) x.비고=''; });
+    return 4;
+  });
+  if(회차.includes(4)) 일보.회차=회차;
+  return 일보;
+}
+// 그 반(0=오전, 1=오후)의 회차 수
+const 회차수=(일보,i)=>일보.회차?.[i]||Math.max(3,...일보[i?'오후':'오전'].map(x=>x.시간.length));
+
 // 엑셀 파일에서 메인시트와 날짜별 일보를 읽습니다
 function 엑셀읽기(wb, X){
   const 칸 = (ws,r,c)=>{ const x=ws[X.utils.encode_cell({r:r-1,c:c-1})]; return x?x.v:undefined; };
@@ -242,14 +267,17 @@ function 엑셀읽기(wb, X){
     const 머리=[]; for(let r=4;r<=80;r++) if(String(칸(ws,r,1)??'').trim()==='구분'||String(칸(ws,r,2)??'').trim()==='NO') 머리.push(r);
     if(머리.length<2) return;
     const [m1,m2]=머리;
-    const 구간=(from,to)=>{ const a=[];
+    // 머리글 아랫줄의 1,2,3… 을 세어 회차 수를 정하고, '특이사항' 이 적힌 열을 찾습니다 (노선마다 다름)
+    const 회차=[m1,m2].map(m=>{ let k=0; while(칸(ws,m+1,5+k)===k+1) k++; return k||3; });
+    const 특이=[m1,m2].map((m,i)=>{ for(let c=5;c<=16;c++) if(String(칸(ws,m,c)??'').replace(/\s/g,'')==='특이사항') return c; return 5+회차[i]; });
+    const 구간=(from,to,i)=>{ const a=[];
       for(let r=from;r<=to;r++){ if(!칸(ws,r,3)) continue;
-        a.push({차:String(칸(ws,r,3)), 이름:칸(ws,r,4)||'', 시간:[5,6,7].map(c=>시각(칸(ws,r,c))), 비고:칸(ws,r,8)||''}); }
+        a.push({차:String(칸(ws,r,3)), 이름:칸(ws,r,4)||'', 시간:Array.from({length:회차[i]},(_,j)=>시각(칸(ws,r,5+j))), 비고:비고글(칸(ws,r,특이[i])||'')}); }
       return a; };
-    const 오전=구간(m1+2,m2-1), 오후=구간(m2+2,m2+20);
+    const 오전=구간(m1+2,m2-1,0), 오후=구간(m2+2,m2+20,1);
     // 오전 마지막 차 아래의 예비차량 줄
     let 예비=''; for(let r=m1+2;r<m2;r++){ const t=칸(ws,r,5); if(!칸(ws,r,3)&&t){예비=String(t);break;} }
-    일보[날짜글(d)]={오전,오후,예비,원래이름:n};
+    일보[날짜글(d)]={오전,오후,예비,회차,원래이름:n};
   });
   // 평일 최대 대수보다 많이 적은 평일은 공휴일로 봅니다
   const 요=d=>new Date(d).getUTCDay();
@@ -494,7 +522,7 @@ function 일보만들기(DB, 날, 종류){
   const 다른종류=!바탕;
   if(다른종류) 바탕=Object.keys(DB.일보).filter(d=>d<날).sort().pop();
   if(!바탕) throw new Error('이 날짜보다 앞선 일보가 하나도 없습니다.');
-  const B=DB.일보[바탕], 결과={종류,바탕,예비:B.예비,남음:[]};
+  const B=회차맞춤(DB.일보[바탕]), 결과={종류,바탕,예비:B.예비,회차:B.회차,남음:[]};
   if(다른종류) 결과.남음.push('주의: 이전 '+종류+' 일보가 없어 '+바탕+' 것을 바탕으로 했습니다. 차량 대수와 시간을 꼭 확인하세요.');
   ['오전','오후'].forEach((반,i)=>{
     const r=배정(DB,날,i,B[반].map(x=>x.차));
@@ -654,23 +682,25 @@ function 일보그리기(){
   // 칸 너비: 엑셀의 A~M 열 비율 그대로 (구분, NO, 차량, 성명, 시간3, 특이사항, 서명)
   const 열=w=>'<colgroup>'+w.map(x=>`<col style="width:${x}px">`).join('')+'</colgroup>';
   const 날짜글=`${d.getUTCFullYear()}년${String(d.getUTCMonth()+1).padStart(2,'0')}월${String(d.getUTCDate()).padStart(2,'0')}일(${요일[d.getUTCDay()]})`;
-  const 빈줄=`<td class="no"></td><td></td><td></td><td></td><td></td><td></td><td class="edge"></td><td class="edge end"></td>`;
   const 표=반=>{
+    const 수=회차수(지금,반==='오전'?0:1), 번호=Array.from({length:수},(_,j)=>j);
+    const 폭=수<=3?58:수===4?50:46;          // 회차가 많으면 시간 칸을 좁힙니다(특이사항과 합친 너비는 그대로)
+    const 빈줄=`<td class="no"></td><td></td><td></td>${'<td></td>'.repeat(수)}<td class="edge"></td><td class="edge end"></td>`;
     const 줄=지금[반].map((x,k)=>`<td class="no">${k+1}</td><td><input data-b="${반}" data-k="${k}" data-f="차" value="${e(x.차)}"></td>
       <td><select data-b="${반}" data-k="${k}" data-f="이름"${String(x.이름).includes('·')?' class="two"':''}>${목록(x.이름)}</select></td>
-      ${[0,1,2].map(j=>`<td><input data-b="${반}" data-k="${k}" data-f="${j}" value="${e(x.시간[j])}"></td>`).join('')}
-      <td class="edge"><input data-b="${반}" data-k="${k}" data-f="비고" value="${e(x.비고)}"></td><td class="edge end"></td><td class="noprint"><button data-del="${k}" data-b="${반}">×</button></td>`);
+      ${번호.map(j=>`<td><input data-b="${반}" data-k="${k}" data-f="${j}" value="${e(x.시간[j]??'')}"></td>`).join('')}
+      <td class="edge"><input data-b="${반}" data-k="${k}" data-f="비고" value="${e(비고글(x.비고))}"></td><td class="edge end"></td><td class="noprint"><button tabindex="-1" data-del="${k}" data-b="${반}">×</button></td>`);
     // 예비차량은 오전 마지막 기사 바로 아랫줄
     const 휴차=반==='오전'?휴차목록(날):[];
-    if(반==='오전'&&(지금.예비||휴차.length)) 줄.push(`<td class="no"></td><td></td><td></td><td class="spare edge" colspan="4"><div><input data-f="예비" value="${e(지금.예비)}" size="${Math.max(1,String(지금.예비||'').length)}">${휴차.length?`<b class="rest">${지금.예비?'/':''}${e(휴차.join('/'))}</b>`:''}</div></td><td class="edge end"></td>`);
+    if(반==='오전'&&(지금.예비||휴차.length)) 줄.push(`<td class="spare edge end" colspan="${5+수}"><div><input data-f="예비" value="${e(지금.예비)}" size="${Math.max(1,String(지금.예비||'').length)}">${휴차.length?`<b class="rest">${지금.예비?'/':''}${e(휴차.join('/'))}</b>`:''}</div></td>`);
     // 그날 이 노선의 검사 차량은 예비차량 아랫줄에
     const 검=반==='오전'?그날검사(날,DB.노선||DB.시트명.split('_')[0]):'';
-    if(검) 줄.push(`<td class="no"></td><td></td><td></td><td class="insp" colspan="3">${e(검)}</td><td class="edge"></td><td class="edge end"></td>`);
+    if(검) 줄.push(`<td class="no"></td><td></td><td></td><td class="insp" colspan="${수}">${e(검)}</td><td class="edge"></td><td class="edge end"></td>`);
     while(줄.length<15) 줄.push(빈줄);       // 엑셀처럼 15줄
     const 바뀜=k=>지금[반][k]?.바뀜?'chg':'';
-    return `<table class="list">${열([39,36,86,77,58,58,58,183,85,30]).replace(/<col style="width:30px">/,'<col class="x" style="width:30px">')}
-      <tr><th class="span" rowspan="2">구분</th><th class="span" rowspan="2">NO</th><th class="span" rowspan="2">차량</th><th class="span" rowspan="2">성명</th><th colspan="3">운행시간</th><th class="span edge" rowspan="2">특이사항</th><th class="span edge end" rowspan="2">서명</th></tr>
-      <tr class="h2"><th>1</th><th>2</th><th>3</th></tr>`+
+    return `<table class="list">${열([39,36,86,77,...번호.map(()=>폭),357-폭*수,85,30]).replace(/<col style="width:30px">/,'<col class="x" style="width:30px">')}
+      <tr><th class="span" rowspan="2">구분</th><th class="span" rowspan="2">NO</th><th class="span" rowspan="2">차량</th><th class="span" rowspan="2">성명</th><th colspan="${수}">운행시간</th><th class="span edge" rowspan="2">특이사항</th><th class="span edge end" rowspan="2">서명</th></tr>
+      <tr class="h2">${번호.map(j=>`<th>${j+1}</th>`).join('')}</tr>`+
       줄.map((c,k)=>`<tr class="${바뀜(k)} ${k===줄.length-1?'last':''}">${k===0?`<th class="half" rowspan="${줄.length}">${반[0]}<br><br><br>${반[1]}</th>`:''}${c}</tr>`).join('')+
       `</table><button class="noprint" data-add="${반}">＋ ${반} 줄 추가</button>`;
   };
@@ -725,7 +755,7 @@ function 일보열기(){
   if(안저장 && 날===연날) return 일보그리기();
   if(안저장 && !confirm('저장하지 않은 일보('+연날+')가 있습니다. 버릴까요?')){ $('date').value=연날; return; }
   안저장=false; 연날=날; $('step').value='1';
-  지금 = DB?.일보[날] ? structuredClone(DB.일보[날]) : null;
+  지금 = DB?.일보[날] ? structuredClone(회차맞춤(DB.일보[날])) : null;
   if(지금) $('type').value=지금.종류;
   else $('type').value={0:'공휴일',6:'토요일'}[new Date(날).getUTCDay()]||'평일';
   알림(!DB?'먼저 엑셀을 불러오세요.':지금?'저장되어 있는 일보입니다.':'아직 없는 날짜입니다. ② 일보 만들기를 누르세요.');
@@ -992,14 +1022,17 @@ $('main').onmouseout=ev=>{ if(!메모고정&&ev.target.closest('td.memo')) 메�
 $('mainBox').addEventListener('scroll',()=>{ if(!메모고정) 메모닫기(); });
 // 메인시트 칸 고치기
 $('main').onclick=ev=>{
-  const t=ev.target, {n,d,i,f}=t.dataset;
+  const t=ev.target.closest('td'); if(!t||ev.target.tagName==='INPUT') return;
+  const {n,d,i,f}=t.dataset;
   if(!d && !f) return;
   // 폰(마우스를 올릴 수 없는 화면)에서는 메모 칸을 누르면 메모부터 보여 줍니다
   if(d&&t.classList.contains('memo')&&matchMedia('(hover: none)').matches&&!근무고치기) return 메모창(t,true,true);
   근무고치기=false; 메모닫기();
+  칸열기(t);
+};
+// 칸을 고친 결과를 반영합니다 (n=몇째 기사, d=날짜, i=오전0/오후1, f=차·이름 같은 앞쪽 칸)
+function 칸반영(n,d,i,f,v){
   const p=DB.기사[n];
-  const v=prompt(d?`${p.이름} ${d} ${i==0?'오전':'오후'}\n(A, P, ㄱ, 연 …  비우면 휴무)`:`${p.이름||'새 기사'}: ${f==='차'?'차량(미지정은 비우기)':f}`, d?t.textContent:(p[f]??''));
-  if(v===null) return;
   const 값=v.trim();
   let 바뀐=[];   // 일보에서 바뀐 내용
   // 이름을 바꾸거나 기사를 지우면 일보의 이름도 따라갑니다
@@ -1028,9 +1061,67 @@ $('main').onclick=ev=>{
   else if(d) 알림(DB.일보[d]?'일보는 바뀔 내용이 없습니다.':'이 날짜의 일보는 아직 없습니다. 만들 때 반영됩니다.');
   else 알림('메인시트를 고쳤습니다.');
 };
+/* ── 엑셀처럼 칸 안에서 바로 고치기 (메인시트) ── */
+let 편집=null;   // 지금 고치고 있는 칸
+const 칸주소=t=>t.dataset.d?`td[data-n="${t.dataset.n}"][data-d="${t.dataset.d}"][data-i="${t.dataset.i}"]`:`td[data-n="${t.dataset.n}"][data-f="${t.dataset.f}"]`;
+function 칸열기(t){
+  if(!t||편집?.td===t) return;
+  칸닫기(true);
+  const {n,d,f}=t.dataset, p=DB.기사[n];
+  const 처음=d?String(p.근무[d][t.dataset.i]??''):String(f==='차'?(p.차||''):(p[f]??''));
+  const 입력=document.createElement('input'); 입력.size=1; 입력.value=처음; 입력.autocomplete='off';
+  편집={td:t,입력,처음,원래:t.innerHTML};
+  t.innerHTML=''; t.appendChild(입력); t.classList.add('편집');
+  입력.focus(); 입력.select();                         // 전체가 잡혀 있어 바로 치면 덮어씁니다
+  입력.onkeydown=칸키;
+  입력.onblur=()=>{ if(편집?.입력===입력) setTimeout(()=>{ if(편집?.입력===입력) 칸닫기(true); },0); };
+}
+// 고치던 칸을 닫습니다. 저장=false 면 고치기 전으로 (Esc)
+function 칸닫기(저장){
+  if(!편집) return;
+  const {td,입력,처음,원래}=편집, v=입력.value; 편집=null;
+  td.classList.remove('편집'); td.innerHTML=원래;
+  if(저장&&v.trim()!==처음.trim()){ const {n,d,i,f}=td.dataset; 칸반영(n,d,i,f,v); }
+}
+// 위·아래·왼쪽·오른쪽 이웃 칸
+function 이웃칸(t,행,열){
+  const {n,d,i,f}=t.dataset;
+  if(행) return $('main').querySelector(d?`td[data-n="${+n+행}"][data-d="${d}"][data-i="${i}"]`:`td[data-n="${+n+행}"][data-f="${f}"]`);
+  let x=t; do{ x=열>0?x.nextElementSibling:x.previousElementSibling; }while(x&&!x.dataset.d&&!x.dataset.f);
+  return x;
+}
+function 칸키(ev){
+  if(ev.isComposing) return;                          // 한글을 조합하는 중에는 기다립니다
+  const el=ev.target, 전부=el.selectionStart===0&&el.selectionEnd===el.value.length;
+  let 행=0, 열=0;
+  if(ev.key==='Enter') 행=ev.shiftKey?-1:1;
+  else if(ev.key==='Tab') 열=ev.shiftKey?-1:1;
+  else if(ev.key==='ArrowUp') 행=-1;
+  else if(ev.key==='ArrowDown') 행=1;
+  else if(ev.key==='ArrowLeft'&&전부) 열=-1;
+  else if(ev.key==='ArrowRight'&&전부) 열=1;
+  else if(ev.key==='Escape'){ ev.preventDefault(); const 그=편집.td; 칸닫기(false); return 칸열기(그); }
+  else if(ev.key==='F2'){ ev.preventDefault(); return el.setSelectionRange(el.value.length,el.value.length); }
+  else return;
+  ev.preventDefault();
+  const 다음=이웃칸(편집.td,행,열), 주소=다음&&칸주소(다음);
+  칸닫기(true);
+  if(주소) 칸열기($('main').querySelector(주소));
+}
+// 고치던 중에 다른 칸을 누르면: 먼저 저장하고 누른 칸을 엽니다
+$('main').addEventListener('mousedown',ev=>{
+  const t=ev.target.closest('td'); if(!편집||!t||t===편집.td) return;
+  const 주소=(t.dataset.d||t.dataset.f)&&칸주소(t);
+  if(ev.button===0) ev.preventDefault();
+  칸닫기(true);
+  if(주소&&ev.button===0) 칸열기($('main').querySelector(주소));
+});
+
 // 날짜 칸 오른쪽 클릭: 메모  /  Shift + 오른쪽 클릭: 휴무 색 칠하기, 지우기
 $('main').oncontextmenu=ev=>{
-  const {n,d,i,f}=ev.target.dataset;
+  let t=ev.target.closest('td'); if(!t) return;
+  if(편집){ const 주소=칸주소(편집.td), 같은=t===편집.td; 칸닫기(true); if(같은) t=$('main').querySelector(주소); }
+  const {n,d,i,f}=t.dataset;
   if(f==='이름'){ // 기사명: 일반 ↔ 지원 가능 기사
     ev.preventDefault(); const p=DB.기사[n], 새=!지원인가(DB,p);
     if(!confirm(p.이름+(새?' 기사를 지원 가능 기사로 옮길까요?':' 기사를 일반 기사로 옮길까요?'))) return;
@@ -1039,12 +1130,48 @@ $('main').oncontextmenu=ev=>{
   }
   if(!d) return;
   ev.preventDefault();
-  if(!ev.shiftKey) return 메모창(ev.target,true);
+  if(!ev.shiftKey) return 메모창(t,true);
   메모닫기(); 기억();
   const p=DB.기사[n], 새값=휴무일(p,d,i)?0:1;
   p.칠=p.칠||{}; p.칠[d]=p.칠[d]||[null,null]; p.칠[d][i]=새값;
   보관(); 다시그리기();
 };
+/* ── 엑셀처럼 움직이기 (배차일보·식수표) ── */
+['sheet','meal'].forEach(이름=>{
+  const 판=$(이름);
+  판.addEventListener('focusin',ev=>{ const t=ev.target; if(!t.matches('td input, td select')) return;
+    t.dataset.처음=t.value; t.select?.(); });
+  // 마우스로 처음 누를 때는 전체 선택을 그대로 둡니다(바로 치면 덮어씀). 한 번 더 누르면 글자 사이에 커서
+  let 새칸=null;
+  판.addEventListener('mousedown',ev=>{ 새칸=ev.target.tagName==='INPUT'&&document.activeElement!==ev.target?ev.target:null; });
+  판.addEventListener('mouseup',ev=>{ if(새칸&&ev.target===새칸){ ev.preventDefault(); 새칸.select(); } 새칸=null; });
+  // 칸의 빈 곳을 눌러도 그 칸이 선택됩니다
+  판.addEventListener('click',ev=>{ if(ev.target.tagName==='TD') ev.target.querySelector('input,select')?.focus(); });
+  판.addEventListener('keydown',ev=>{
+    const t=ev.target; if(ev.isComposing||ev.altKey||ev.ctrlKey||ev.metaKey||!t.matches('td input, td select')) return;
+    const 글=t.tagName==='INPUT', 전부=!글||(t.selectionStart===0&&t.selectionEnd===t.value.length);
+    let dx=0, dy=0;
+    if(ev.key==='Enter') dy=ev.shiftKey?-1:1;
+    else if(ev.key==='ArrowUp') dy=-1;
+    else if(ev.key==='ArrowDown') dy=1;
+    else if(ev.key==='ArrowLeft'&&전부) dx=-1;
+    else if(ev.key==='ArrowRight'&&전부) dx=1;
+    else if(ev.key==='Escape'&&글){ ev.preventDefault(); t.value=t.dataset.처음??t.value; t.select(); return; }
+    else if(ev.key==='F2'&&글){ ev.preventDefault(); return t.setSelectionRange(t.value.length,t.value.length); }
+    else return;
+    ev.preventDefault();
+    // 화면 위치를 보고 그 방향에서 가장 가까운 칸으로 갑니다
+    const 가운데=el=>{ const r=(el.closest('td')).getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2,r}; };
+    const 나=가운데(t);
+    let 목표=null, 점수=Infinity;
+    판.querySelectorAll('td input, td select').forEach(el=>{ if(el===t) return; const o=가운데(el);
+      const 앞=dy?(o.y-나.y)*dy:(o.x-나.x)*dx; if(앞<=2) return;
+      const 옆=dy?Math.max(0,o.r.left-나.x,나.x-o.r.right):Math.abs(o.y-나.y);
+      if(!dy&&옆>나.r.height/2) return;
+      const 값=앞+옆*20; if(값<점수){ 점수=값; 목표=el; } });
+    if(목표){ 목표.focus(); 목표.select?.(); } else if(ev.key==='Enter') t.blur();
+  });
+});
 /* ── 마우스로 끌어 옮기기 (PC) ── */
 let 끌기=null;   // 지금 끌고 있는 칸
 $('main').ondragstart=ev=>{
@@ -1189,7 +1316,7 @@ $('sheet').onchange=ev=>{
   기억(); 안저장=true;
   const v=ev.target.value.trim();
   if(f==='예비') 지금.예비=v;
-  else if('012'.includes(f)) 지금[b][k].시간[f]=v;
+  else if(/^\d$/.test(f)) 지금[b][k].시간[f]=v;
   else 지금[b][k][f]=v;
 };
 // 일보의 줄 추가 / 삭제
@@ -1197,7 +1324,7 @@ $('sheet').onclick=ev=>{
   const {add,del,b}=ev.target.dataset;
   if(add===undefined && del===undefined) return;
   기억(); 안저장=true;
-  if(add) 지금[add].push({차:'',이름:'',시간:['','',''],비고:''});
+  if(add) 지금[add].push({차:'',이름:'',시간:Array(회차수(지금,add==='오전'?0:1)).fill(''),비고:''});
   else 지금[b].splice(del,1);
   일보그리기();
 };
