@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-23)</title>
+<title>노선 배차 (20261225-26)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -70,7 +70,9 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 #sheet table.list td.no{text-align:right;padding-right:2px}
 #sheet table.list td.noprint{border:0}
 #sheet td.insp{font-size:12px;font-weight:bold;white-space:normal}
-#sheet .spare input{color:#00a3e0;font-weight:bold}
+#sheet .spare input{color:#00a3e0;font-weight:bold;width:auto;field-sizing:content}
+#sheet .spare div{display:flex;justify-content:center;align-items:center;white-space:nowrap}
+#sheet .spare .rest{color:#e00;-webkit-print-color-adjust:exact;print-color-adjust:exact}   /* 휴차는 빨강 */
 #sheet .foot{width:680px;text-align:right;font-weight:bold;padding-right:14px;box-sizing:border-box}
 #sheet select.two{font-size:10.5px;letter-spacing:-.5px}   /* 두 사람 이름은 작게 */
 /* ▼ 성명 칸: 목록의 긴 설명 때문에 칸 밖으로 밀리지 않게 폭을 칸에 맞춥니다(width:100%) */
@@ -100,10 +102,13 @@ body{padding-bottom:64px}
 /* ── 식수표 모양 (A4 2장) ── */
 #meal table{border-collapse:collapse;table-layout:fixed;width:720px;margin:0 0 16px;background:#fff;color:#000}
 #meal td{height:22px;padding:0;text-align:center;font-size:12px;overflow:hidden;white-space:pre-line;line-height:1.15}
-#meal td.b{border:1px solid #000}
+#meal td{border:0}                    /* 기본은 선 없음 */
+#meal td.b{border:1px solid #000}      /* 표 안쪽만 선 */
 #meal td.hd{background:#ddebf7}
 #meal td.am{background:#00b0f0;color:#fff;font-weight:bold}
 #meal td.pm{background:#d9d9d9}
+#meal td{height:var(--mh,22px)!important}
+#meal td.big{height:34px!important}
 #meal td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #meal td.t{white-space:nowrap;overflow:visible;text-align:left}
 #meal td.big{font-size:22px;font-weight:bold;height:34px}
@@ -152,7 +157,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-23</small></h1>
+<h1>노선 배차 <small>버전 20261225-26</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -195,6 +200,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 <!-- 엑셀처럼 화면 아래에 붙는 시트 탭 -->
 <div id="viewMeal" class="hide">
  <div class="bar"><label>날짜 <input type="date" id="mdate"></label> <button id="mprint">식수표 인쇄</button>
+  <label>위 여백 <input type="number" id="mgap" min="8" max="40" value="20" style="width:60px">mm</label>
   <label><input type="checkbox" id="monly"> 고정 명단을 이 날짜만 고치기</label> <button id="mclear">이 날짜에 손으로 쓴 것 지우기</button></div>
  <div class="bar" id="mnote"></div>
  <div id="meal"></div>
@@ -618,6 +624,18 @@ function 메인그리기(){
   if(typeof 끝고르기==='function' && window.끝준비) 끝고르기();
 }
 
+// 휴차: 평일에는 나가는 고정차인데, 대수가 줄어드는 날 안 나가는 차
+function 휴차목록(날){
+  const 평일=Object.keys(DB.일보).filter(d=>DB.일보[d].종류==='평일'&&d!==날).sort();
+  const 앞=평일.filter(d=>d<날).slice(-5);                       // 바로 앞의 평일 5일
+  const 볼=앞.length?앞:평일.slice(0,5);
+  if(!볼.length) return [];
+  const 기준=볼.map(d=>DB.일보[d]).reverse().reduce((a,b)=>b.오전.length>a.오전.length?b:a);  // 가장 많이 나간 날
+  const 오늘차=new Set([...지금.오전,...지금.오후].map(x=>String(x.차).trim()));
+  if(지금.오전.length>=기준.오전.length) return [];              // 대수가 줄지 않았으면 표시 안 함
+  const 예비차=String(지금.예비||'').split(/[^0-9]+/);
+  return [...new Set(기준.오전.map(x=>String(x.차).trim()))].filter(c=>c&&!오늘차.has(c)&&!예비차.includes(c));
+}
 function 일보그리기(){
   나눠그리기();
   if(!지금){ $('sheet').innerHTML=''; return; }
@@ -634,7 +652,8 @@ function 일보그리기(){
       ${[0,1,2].map(j=>`<td><input data-b="${반}" data-k="${k}" data-f="${j}" value="${e(x.시간[j])}"></td>`).join('')}
       <td class="edge"><input data-b="${반}" data-k="${k}" data-f="비고" value="${e(x.비고)}"></td><td class="edge end"></td><td class="noprint"><button data-del="${k}" data-b="${반}">×</button></td>`);
     // 예비차량은 오전 마지막 기사 바로 아랫줄
-    if(반==='오전'&&지금.예비) 줄.push(`<td class="no"></td><td></td><td></td><td class="spare" colspan="3"><input data-f="예비" value="${e(지금.예비)}"></td><td class="edge"></td><td class="edge end"></td>`);
+    const 휴차=반==='오전'?휴차목록(날):[];
+    if(반==='오전'&&(지금.예비||휴차.length)) 줄.push(`<td class="no"></td><td></td><td></td><td class="spare edge" colspan="4"><div><input data-f="예비" value="${e(지금.예비)}" size="${Math.max(1,String(지금.예비||'').length)}">${휴차.length?`<b class="rest">${지금.예비?'/':''}${e(휴차.join('/'))}</b>`:''}</div></td><td class="edge end"></td>`);
     // 그날 이 노선의 검사 차량은 예비차량 아랫줄에
     const 검=반==='오전'?그날검사(날,DB.노선||DB.시트명.split('_')[0]):'';
     if(검) 줄.push(`<td class="no"></td><td></td><td></td><td class="insp" colspan="3">${e(검)}</td><td class="edge"></td><td class="edge end"></td>`);
@@ -803,10 +822,12 @@ function 식수그리기(){
   const 고칠=/^(식수집계표|월암영업소|위와|확인자|\(인\))/;
   const 장=(첫,끝,표끝)=>{
     let h='<table><colgroup>'+폭.map(w=>`<col style="width:${w/623*720}px">`).join('')+'</colgroup>';
-    for(let r=첫;r<=끝;r++){ h+='<tr>';
+    for(let r=첫;r<=끝;r++){ if(r===1) continue; h+='<tr>';   // 2행은 엑셀에서 숨긴 줄
       for(let c=0;c<20;c++){ if(덮임.has(r+','+c)) continue;
         const a=XLSX.utils.encode_cell({r,c}), v=값[a]??'', [rs,cs]=크기[r+','+c]||[1,1], 줄=r+1;
-        const 표=c!==6&&c!==13&&줄<=표끝&&줄>=(첫<40?4:45);
+        // 내용이 없는 아래쪽 자리(1-1번 아래, 2장 1-5번 아래)는 선을 긋지 않습니다
+        const 빈자리=(c>=7&&c<=12&&줄>=34&&줄<=40)||(c<=5&&줄>=52);
+        const 표=!빈자리&&c!==6&&c!==13&&줄<=표끝&&줄>=(첫<40?4:45);
         const cls=[표?'b':'',
           표&&/^(영업소|정비사|미화|삼영씨엔지|※.*|1-1번|5번|P9901|1-5번|5-2번|87번|똑버스01|60-1번)/s.test(v)&&cs>=5?'hd':'',
           /^오전/.test(v)?'am':v==='오후'?'pm':'',
@@ -838,11 +859,19 @@ $('mdate').onchange=식수그리기;
 $('mclear').onclick=()=>{ const 날=$('mdate').value;
   if(!식수.손[날]||!confirm(날+' 에 손으로 쓴 칸(노란색)을 모두 지울까요?')) return;
   delete 식수.손[날]; 식수저장(); 식수그리기(); 상태표시(); };
+// 식수표 위 여백: 위를 묶을 수 있게 내려 찍습니다. 여백이 커지면 줄 높이를 줄여 한 장에 담습니다
+function 식수여백(){
+  const mm=Math.min(40,Math.max(8,Number($('mgap').value)||20));
+  $('page').textContent=`@page{size:A4;margin:${mm}mm 6mm 5mm}`;
+  $('meal').style.setProperty('--mh',Math.max(17,Math.min(23,Math.floor(((297-mm-5)*3.78-90)/41)))+'px');
+}
+try{ $('mgap').value=localStorage.getItem('bus-mgap')||20; }catch(x){}
+$('mgap').onchange=()=>{ try{localStorage.setItem('bus-mgap',$('mgap').value);}catch(x){} 식수여백(); };
 $('mprint').onclick=()=>window.print();
 $('tabMeal').onclick=()=>{
   $('viewMain').classList.add('hide'); $('viewDay').classList.add('hide'); $('viewMeal').classList.remove('hide');
   $('tabMain').classList.remove('on'); $('tabDay').classList.remove('on'); $('tabMeal').classList.add('on');
-  $('page').textContent='@page{size:A4;margin:8mm 6mm 4mm}';       // 식수표용 인쇄 여백
+  식수여백();
   if(!$('mdate').value) $('mdate').value=$('date').value;
   식수그리기();
 };
