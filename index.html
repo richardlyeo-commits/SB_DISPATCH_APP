@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-36)</title>
+<title>노선 배차 (20261225-37)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -34,6 +34,12 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 #wait .chip b{font-weight:600}
 #wait .chip button,#wait .chip select{font-size:12px;padding:0 4px}
 #wait .sent{background:#eee;color:#555;cursor:default}
+#main td.d{user-select:none}
+#main td.d.sel{box-shadow:inset 0 0 0 100px rgba(33,115,70,.20), inset 0 0 0 1px #217346}   /* 고른 칸 */
+#main td.d.dest{box-shadow:inset 0 0 0 2px #06c}                                            /* 놓일 자리 */
+#selbar{position:fixed;right:8px;bottom:52px;z-index:20;display:flex;gap:4px;align-items:center;background:#fff;border:1px solid #217346;border-radius:8px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:13px}
+#selbar[hidden]{display:none}
+@media print{#selbar{display:none}}
 /* ▼ 메인시트 날짜 칸 폭 조절: min-width 숫자가 작을수록 좁아집니다 */
 #main td.d{min-width:18px;padding:0 1px;font-size:11px}
 /* ▼ 날짜 위의 요일·날짜·인원수 줄도 같이 좁게 */
@@ -180,7 +186,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-36</small></h1>
+<h1>노선 배차 <small>버전 20261225-37</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -201,11 +207,11 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 <div class="bar" id="routes"></div>
 </div>
 <div id="msg"></div>
-<div id="viewMain"><div id="wait" hidden></div><div id="mainBox"><table id="main"></table></div>
+<div id="viewMain"><div id="selbar" hidden><span id="selInfo"></span><button data-s="copy">복사</button><button data-s="cut">잘라내기</button><button data-s="paste">붙여넣기</button><button data-s="del">지우기</button><button data-s="off">✕</button></div><div id="wait" hidden></div><div id="mainBox"><table id="main"></table></div>
 <details id="memos" open></details>
 <div id="tip" class="hide"></div>
 <div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="carShift"><option value="0">전체 이동 없음</option><option value="4">전체 2대(4명) 아래로</option><option value="2">전체 1대(2명) 아래로</option><option value="-4">전체 2대(4명) 위로</option><option value="-2">전체 1대(2명) 위로</option></select> <button id="nextMonth">다음 달 만들기</button></div>
-<p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 뺄 기사는 이름을 위의 <b>대기 명단</b>으로 끌어 놓으세요(자리는 노란 <b>빈자리</b>로 남습니다). 대기 명단의 이름을 빈자리로 끌어 넣고, 새 기사는 빈자리를 눌러 이름을 치세요. 빈자리 줄을 없애려면 오른쪽 클릭. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 줄 전체(차량·기사·근무)를 옮깁니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 Shift를 누른 채 오른쪽 클릭하면 칠하기/지우기). 날짜 칸을 <b>오른쪽 클릭</b>하면 메모를 씁니다. 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
+<p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 뺄 기사는 이름을 위의 <b>대기 명단</b>으로 끌어 놓으세요(자리는 노란 <b>빈자리</b>로 남습니다). 대기 명단의 이름을 빈자리로 끌어 넣고, 새 기사는 빈자리를 눌러 이름을 치세요. 빈자리 줄을 없애려면 오른쪽 클릭. <b>근무 칸</b>은 마우스로 끌면 여러 칸이 골라지고, 고른 칸을 다시 끌면 옮겨집니다(<b>Ctrl</b>을 누른 채 놓으면 복사). Ctrl+C · Ctrl+X · Ctrl+V 도 됩니다. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 줄 전체(차량·기사·근무)를 옮깁니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 Shift를 누른 채 오른쪽 클릭하면 칠하기/지우기). 날짜 칸을 <b>오른쪽 클릭</b>하면 메모를 씁니다. 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
 <div id="viewDay" class="hide">
  <div class="bar">
   <label>날짜 <input type="date" id="date"></label>
@@ -799,7 +805,7 @@ function 메인그리기(){
     h+='</tr>';
   });
   $('main').innerHTML=h+'</tbody>';
-  메모목록(); 대기그리기();
+  메모목록(); 대기그리기(); 선택표시();
   if(typeof 끝고르기==='function' && window.끝준비) 끝고르기();
 }
 
@@ -1234,6 +1240,8 @@ function 칸열기(t){
   const 처음=d?String(p.근무[d][t.dataset.i]??''):String(f==='차'?(p.차||''):(p[f]??''));
   const 입력=document.createElement('input'); 입력.size=1; 입력.value=처음; 입력.autocomplete='off';
   편집={td:t,입력,처음,원래:t.innerHTML};
+  if(d){ const x=칸위치(t); 고른=네모(x,x); } else 고른=null;
+  setTimeout(선택표시,0);
   t.innerHTML=''; t.appendChild(입력); t.classList.add('편집');
   입력.focus(); 입력.select();                         // 전체가 잡혀 있어 바로 치면 덮어씁니다
   입력.onkeydown=칸키;
@@ -1340,6 +1348,142 @@ $('main').oncontextmenu=ev=>{
     if(목표){ 목표.focus(); 목표.select?.(); } else if(ev.key==='Enter') t.blur();
   });
 });
+/* ── 근무 칸 고르기 · 마우스로 옮기기 · 복사 ── */
+// 칸의 위치 = 몇째 기사(r) 줄, 몇째 칸(c = 날짜순서×2 + 오전0/오후1)
+let 고른=null;      // {시트, r1, c1, r2, c2}
+let 담은=null;      // 복사·잘라내기 한 것 {값:[[글]], 시트, r1, c1, 자르기, 메모}
+let 손=null;        // 마우스를 누르고 있는 동안의 상태
+const 칸위치=td=>td?.dataset?.d?{r:Number(td.dataset.n), c:DB.날들.findIndex(x=>x.날===td.dataset.d)*2+Number(td.dataset.i)}:null;
+const 칸찾기=(r,c)=>{ const x=DB.날들[Math.floor(c/2)]; return x&&$('main').querySelector(`td[data-n="${r}"][data-d="${x.날}"][data-i="${c%2}"]`); };
+const 네모=(a,b)=>({시트:DB.시트명, r1:Math.min(a.r,b.r), c1:Math.min(a.c,b.c), r2:Math.max(a.r,b.r), c2:Math.max(a.c,b.c)});
+const 안에=(s,x)=>s&&s.시트===DB?.시트명&&x.r>=s.r1&&x.r<=s.r2&&x.c>=s.c1&&x.c<=s.c2;
+const 여러칸=()=>고른&&(고른.r1!==고른.r2||고른.c1!==고른.c2);
+function 선택표시(){
+  $('main').querySelectorAll('td.sel').forEach(t=>t.classList.remove('sel'));
+  const 있음=!!(고른&&DB&&고른.시트===DB.시트명);
+  $('selbar').hidden=!있음; if(!있음) return;
+  for(let r=고른.r1;r<=고른.r2;r++) for(let c=고른.c1;c<=고른.c2;c++) 칸찾기(r,c)?.classList.add('sel');
+  $('selInfo').textContent=(고른.r2-고른.r1+1)*(고른.c2-고른.c1+1)+'칸';
+}
+function 선택풀기(){ 고른=null; 선택표시(); }
+const 조용히닫기=()=>{ if(편집) 칸닫기(false); };
+
+// 고른 칸의 글을 담습니다
+function 담기칸(자르기){
+  if(!고른) return;
+  const 값=[], 메모=[];
+  for(let r=고른.r1;r<=고른.r2;r++){ const 줄=[], 말=[];
+    for(let c=고른.c1;c<=고른.c2;c++){ const d=DB.날들[Math.floor(c/2)].날;
+      줄.push(String(DB.기사[r].근무[d][c%2]??'')); 말.push(DB.기사[r].메모?.[d]?.[c%2]||''); }
+    값.push(줄); 메모.push(말); }
+  담은={값,메모,시트:DB.시트명,r1:고른.r1,c1:고른.c1,자르기};
+  알림((자르기?'잘라내기':'복사')+': '+값.length+'줄 × '+값[0].length+'칸. 놓을 칸을 누르고 붙여넣기(Ctrl+V) 하세요.');
+}
+// 여러 칸을 한 번에 고칩니다. 바꿀것 = [{r,c,값,메모}]  (메모가 undefined 면 메모는 그대로)
+function 여러칸쓰기(바꿀것,말){
+  if(!바꿀것.length) return;
+  기억();
+  const 바뀐=[], 날들=new Map();
+  바꿀것.forEach(({r,c,값,메모})=>{
+    const p=DB.기사[r], d=DB.날들[Math.floor(c/2)].날, i=c%2;
+    p.근무[d]??=['','']; p.근무[d][i]=값;
+    if(메모!==undefined && (메모||p.메모?.[d]?.[i])){ (p.메모??={})[d]??=['','']; p.메모[d][i]=메모; }
+    if(p.이름) 날들.set(r+'|'+c,{p,d,i,값});
+  });
+  // 고친 날짜의 일보에도 반영합니다 (비우는 것을 먼저, 넣는 것을 나중에)
+  [...날들.values()].sort((a,b)=>근무인가(a.값)-근무인가(b.값))
+    .forEach(({p,d,i,값})=>바뀐.push(...일보들에(날=>날===d, 일보=>일보맞추기(일보,p,i,값))));
+  보관(); 다시그리기();
+  const 사람=new Set([...날들.values()].map(x=>x.p)), 날=new Set([...날들.values()].map(x=>x.d));
+  const 문제=[...사람].flatMap(p=>점검(DB,p).filter(x=>x.날들.some(d=>날.has(d))).map(x=>'⚠ '+x.말));
+  알림([말+' (잘못했으면 ↶ 되돌리기)',...문제,...(바뀐.length?['일보에 반영했습니다.',...바뀐]:[])].join('\n'));
+}
+const 줄수=()=>DB.기사.length, 칸수=()=>DB.날들.length*2;
+// 담은 것을 (r,c)부터 놓습니다. 옮기기=true 면 원래 칸은 비웁니다
+function 놓기(묶음,r0,c0,옮기기){
+  const 새=new Map();
+  if(옮기기 && 묶음.시트===DB.시트명)
+    묶음.값.forEach((줄,y)=>줄.forEach((_,x)=>새.set((묶음.r1+y)+'|'+(묶음.c1+x),{r:묶음.r1+y,c:묶음.c1+x,값:'',메모:''})));
+  let 잘림=0;
+  묶음.값.forEach((줄,y)=>줄.forEach((값,x)=>{ const r=r0+y, c=c0+x;
+    if(r<0||c<0||r>=줄수()||c>=칸수()){ 잘림++; return; }
+    새.set(r+'|'+c,{r,c,값,메모:옮기기?묶음.메모[y][x]:undefined}); }));
+  if(잘림 && 옮기기) return 알림('놓을 자리가 표 밖으로 나갑니다. 다른 곳에 놓으세요.');
+  고른={시트:DB.시트명, r1:r0, c1:c0, r2:Math.min(r0+묶음.값.length-1,줄수()-1), c2:Math.min(c0+묶음.값[0].length-1,칸수()-1)};
+  여러칸쓰기([...새.values()], 옮기기?'옮겼습니다.':'붙여 넣었습니다.');
+}
+function 붙여넣기(){
+  if(!담은) return 알림('먼저 칸을 고르고 복사(Ctrl+C) 하세요.');
+  if(!고른||고른.시트!==DB.시트명) return 알림('놓을 칸을 먼저 누르세요.');
+  if(담은.값.length===1&&담은.값[0].length===1&&여러칸()&&!담은.자르기){       // 한 칸을 복사해 여러 칸에 채우기
+    const 것=[]; for(let r=고른.r1;r<=고른.r2;r++) for(let c=고른.c1;c<=고른.c2;c++) 것.push({r,c,값:담은.값[0][0]});
+    return 여러칸쓰기(것,'채워 넣었습니다.');
+  }
+  const 자르기=담은.자르기; 놓기(담은,고른.r1,고른.c1,자르기); if(자르기) 담은=null;
+}
+function 고른칸지우기(){
+  if(!고른) return;
+  const 것=[]; for(let r=고른.r1;r<=고른.r2;r++) for(let c=고른.c1;c<=고른.c2;c++) 것.push({r,c,값:''});
+  여러칸쓰기(것,'지웠습니다.');
+}
+$('selbar').onmousedown=ev=>ev.preventDefault();
+$('selbar').onclick=ev=>{ const 일=ev.target.dataset.s; if(!일) return; 조용히닫기();
+  if(일==='copy') 담기칸(false); else if(일==='cut') 담기칸(true); else if(일==='paste') 붙여넣기();
+  else if(일==='del') 고른칸지우기(); else 선택풀기(); };
+
+$('main').addEventListener('mousedown',ev=>{
+  if(ev.button!==0||!DB) return;
+  const x=칸위치(ev.target.closest('td')); if(!x){ if(!ev.target.closest('input')) 선택풀기(); return; }
+  if(ev.shiftKey&&고른&&고른.시트===DB.시트명){                               // Shift+클릭: 여기까지 고르기
+    ev.preventDefault(); 조용히닫기(); 고른=네모({r:고른.r1,c:고른.c1},x); 손={꼴:'끝'}; return 선택표시(); }
+  if(안에(고른,x)&&!ev.defaultPrevented){ ev.preventDefault(); 손={꼴:'옮기기', 처음:x, 끝:x, 움직임:false}; return; }
+  손={꼴:'고르기', 처음:x, 끝:x, 움직임:false};
+  고른=네모(x,x); 선택표시();
+});
+document.addEventListener('mousemove',ev=>{
+  if(!손||손.꼴==='끝'||!DB) return;
+  if(!(ev.buttons&1)){ 손=null; return; }
+  // 표 가장자리에 가면 저절로 밀립니다
+  const 판=$('mainBox'), 틀=판.getBoundingClientRect();
+  if(ev.clientX>틀.right-30) 판.scrollLeft+=20; else if(ev.clientX<틀.left+260) 판.scrollLeft-=20;
+  if(ev.clientY>틀.bottom-30) 판.scrollTop+=20; else if(ev.clientY<틀.top+90) 판.scrollTop-=20;
+  const x=칸위치(document.elementFromPoint(ev.clientX,ev.clientY)?.closest('td')); if(!x) return;
+  if(x.r===손.끝.r&&x.c===손.끝.c) return;
+  손.끝=x; 손.움직임=true; 조용히닫기();
+  if(손.꼴==='고르기'){ 고른=네모(손.처음,x); return 선택표시(); }
+  $('main').querySelectorAll('td.dest').forEach(t=>t.classList.remove('dest'));
+  const dr=x.r-손.처음.r, dc=x.c-손.처음.c;
+  for(let r=고른.r1;r<=고른.r2;r++) for(let c=고른.c1;c<=고른.c2;c++) 칸찾기(r+dr,c+dc)?.classList.add('dest');
+});
+document.addEventListener('mouseup',ev=>{
+  const h=손; 손=null; if(!h||!DB) return;
+  $('main').querySelectorAll('td.dest').forEach(t=>t.classList.remove('dest'));
+  if(h.꼴==='끝') return;
+  if(h.꼴==='옮기기'){
+    const dr=h.끝.r-h.처음.r, dc=h.끝.c-h.처음.c;
+    if(!dr&&!dc){ if(!h.움직임&&여러칸()){ 고른=네모(h.처음,h.처음); 선택표시(); 칸열기(칸찾기(h.처음.r,h.처음.c)); } return; }
+    const 복사=ev.ctrlKey||ev.altKey||ev.metaKey;           // Ctrl 을 누른 채 놓으면 복사
+    담기칸(false); const 묶음=담은;
+    놓기(묶음,묶음.r1+dr,묶음.c1+dc,!복사);
+    if(!복사) 담은=null;
+  }
+});
+// 키보드: Ctrl+C 복사, Ctrl+X 잘라내기, Ctrl+V 붙여넣기, Delete 지우기, Esc 풀기
+document.addEventListener('keydown',ev=>{
+  if(!DB||!고른||고른.시트!==DB.시트명||$('viewMain').classList.contains('hide')) return;
+  const 글쓰는중=편집?편집.입력.value!==편집.처음:/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  if(글쓰는중) return;
+  const k=ev.key.toLowerCase(), 조합=ev.ctrlKey||ev.metaKey;
+  let 일=null;
+  if(조합&&(k==='c'||ev.code==='KeyC')) 일=()=>담기칸(false);
+  else if(조합&&(k==='x'||ev.code==='KeyX')) 일=()=>담기칸(true);
+  else if(조합&&(k==='v'||ev.code==='KeyV')&&담은) 일=붙여넣기;
+  else if(!편집&&(ev.key==='Delete'||ev.key==='Backspace')) 일=고른칸지우기;
+  else if(!편집&&ev.key==='Escape') 일=선택풀기;
+  if(!일) return;
+  ev.preventDefault(); ev.stopPropagation(); 조용히닫기(); 일();
+},true);
+
 /* ── 마우스로 끌어 옮기기 (PC) ── */
 let 끌기=null;   // 지금 끌고 있는 칸
 // 대기 명단 <-> 시트 끌기
