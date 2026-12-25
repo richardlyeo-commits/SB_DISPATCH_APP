@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-09)</title>
+<title>노선 배차 (20261225-10)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -51,7 +51,8 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 #sheet table.list{table-layout:fixed}
 #sheet table{width:100%;margin-bottom:10px}
 #sheet td,#sheet th{height:23px}
-#sheet select{border:0;padding:0;background:transparent;text-align:center;appearance:none}
+/* ▼ 성명 칸: 목록의 긴 설명 때문에 칸 밖으로 밀리지 않게 폭을 칸에 맞춥니다(width:100%) */
+#sheet select{width:100%;border:0;padding:0;background:transparent;text-align:center;text-align-last:center;appearance:none}
 #sheet input{border:0;width:100%;text-align:center;padding:0}
 .top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:8px}
 .sign td{width:60px}.sign tr:last-child td{height:44px}
@@ -98,7 +99,7 @@ tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
 <style id="page">@page{size:A4;margin:35mm 10mm 10mm}</style>
 </head>
 <body>
-<h1>노선 배차 <small>버전 20261225-09</small></h1>
+<h1>노선 배차 <small>버전 20261225-10</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx"></label>
  <button id="tabMain" class="on">메인시트</button>
