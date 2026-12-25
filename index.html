@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-18)</title>
+<title>노선 배차 (20261225-19)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -121,7 +121,8 @@ tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
 body.slim{margin-top:4px}
 body.slim #head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 body.slim #head .bar{margin:0}
-body.slim h1, body.slim #head label, body.slim #backup, body.slim #keySet, body.slim #cloudState, body.slim #viewMain p{display:none}
+body.slim h1{font-size:13px;margin:0 4px 0 0;white-space:nowrap}   /* 접어도 제목과 버전은 보입니다 */
+body.slim #head label, body.slim #backup, body.slim #keySet, body.slim #cloudState, body.slim #viewMain p{display:none}
 body.slim #head button{padding:2px 7px;font-size:12px}
 body.slim #viewMain .bar{margin:4px 0}
 body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
@@ -130,7 +131,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-18</small></h1>
+<h1>노선 배차 <small>버전 20261225-19</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx"></label>
  <button id="slim">▲ 메뉴 접기</button>
