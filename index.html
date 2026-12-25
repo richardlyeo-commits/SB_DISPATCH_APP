@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261225-22)</title>
+<title>노선 배차 (20261225-23)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -112,6 +112,11 @@ body{padding-bottom:64px}
 @media print{ #meal input.hand{background:transparent} }
 #meal input{width:100%;border:0;background:transparent;text-align:center;font:inherit;padding:0;color:inherit}
 @media print{ #meal{width:720px;margin:0 auto} #meal table{margin:0} #meal table+table{break-before:page} }
+/* 메모가 있는 칸: 오른쪽 위 빨간 세모 */
+#main td.memo{background-image:linear-gradient(225deg,#e00 7px,transparent 7px)!important}
+#memos{font-size:13px;margin:4px 0}
+#memos div{white-space:pre-wrap;padding:2px 0;border-bottom:1px solid #ddd}
+#memoBtn.on{background:#e00;color:#fff}
 /* 메인시트 때문에 바뀐 줄: 노란색(화면에만) */
 tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
 @media print{ tr.chg td, tr.chg input, tr.chg select{background:transparent} }
@@ -147,7 +152,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261225-22</small></h1>
+<h1>노선 배차 <small>버전 20261225-23</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -169,7 +174,8 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </div>
 <div id="msg"></div>
 <div id="viewMain"><div id="mainBox"><table id="main"></table></div>
-<div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="shift"><option value="0">휴무 그대로</option><option value="1">휴무 하루 뒤로 (3개월 변경)</option></select> <select id="carShift"><option value="0">차량 이동 없음</option><option value="1">다음 차로 1대</option><option value="2">다음 차로 2대</option><option value="-1">앞 차로 1대</option><option value="-2">앞 차로 2대</option></select> <button id="nextMonth">다음 달 만들기</button></div>
+<details id="memos" open></details>
+<div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="memoBtn">📝 메모 쓰기</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="shift"><option value="0">휴무 그대로</option><option value="1">휴무 하루 뒤로 (3개월 변경)</option></select> <select id="carShift"><option value="0">차량 이동 없음</option><option value="1">다음 차로 1대</option><option value="2">다음 차로 2대</option><option value="-1">앞 차로 1대</option><option value="-2">앞 차로 2대</option></select> <button id="nextMonth">다음 달 만들기</button></div>
 <p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 기사명을 지우면 삭제합니다. 신규 기사는 빠진 기사 이름 칸을 눌러 새 이름을 넣으세요. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 줄 전체(차량·기사·근무)를 옮깁니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 마우스 오른쪽 단추로 누르면 칠하기/지우기). 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
 <div id="viewDay" class="hide">
  <div class="bar">
@@ -285,9 +291,16 @@ function 엑셀읽기(wb, X){
       // 하루 한 칸짜리는 P로 시작하면 오후, 나머지는 오전 자리에 넣습니다
       근무[x.날]=x.칸수===2?[글(0),글(1)]:/^\s*P/i.test(글(0))?['',글(0)]:[글(0),''];
     });
+    // 엑셀 칸에 단 메모도 함께 읽습니다 (메모[날짜] = [오전 메모, 오후 메모])
+    const 메모={};
+    날들.forEach(x=>{ for(let i=0;i<x.칸수;i++){
+      const c=ws[X.utils.encode_cell({r:r-1,c:x.col+i-1})]?.c; if(!c?.length) continue;
+      const 반=x.칸수===2?i:/^\s*P/i.test(String(칸(ws,r,x.col)??''))?1:0;
+      (메모[x.날]??=['',''])[반]=c.map(m=>String(m.t||'').trim()).join('\n');
+    } });
     const 차=칸(ws,r,2);
     기사.push({이름, 지원:!그룹, 차:차&&차!=='미지정'?String(차):'',
-      휴무:그룹||(/^[월화수목금토일]+$/.test(다른)?다른:''), 만근:typeof 칸(ws,r,4)==='number'?칸(ws,r,4):'', 근무});
+      휴무:그룹||(/^[월화수목금토일]+$/.test(다른)?다른:''), 만근:typeof 칸(ws,r,4)==='number'?칸(ws,r,4):'', 근무, 메모});
   }
   return {노선, 시트명, 날들:날들.map(({날,일,지난달})=>({날,일,지난달})), 기사, 일보};
 }
@@ -568,6 +581,12 @@ $('routes').onclick=ev=>{
   }
 };
 
+// 메인시트 아래에 메모를 날짜 순으로 모아 보여 줍니다 (폰에서도 읽을 수 있게)
+function 메모목록(){
+  const 줄=DB.기사.flatMap(p=>Object.entries(p.메모||{}).flatMap(([날,m])=>m.map((t,i)=>t&&{날,i,t,이름:p.이름}).filter(Boolean)))
+    .sort((a,b)=>a.날.localeCompare(b.날)||a.i-b.i);
+  $('memos').innerHTML=줄.length?`<summary>📝 메모 ${줄.length}건</summary>`+줄.map(x=>`<div><b>${+x.날.slice(5,7)}/${+x.날.slice(8)} ${x.i?'오후':'오전'} ${e(x.이름)}</b> ${e(x.t)}</div>`).join(''):'';
+}
 function 메인그리기(){
   if(!DB){ $('main').innerHTML='<tr><td style="padding:20px">위의 ① 버튼으로 노선 엑셀 파일을 불러오세요.</td></tr>'; return; }
   const 색=d=>({0:'sun',6:'sat'}[new Date(d).getUTCDay()]||'');
@@ -590,11 +609,12 @@ function 메인그리기(){
       const 손=p.칠?.[x.날]?.[i];
       const 쉼=w&&(손===undefined||손===null)?휴무일(w.q,x.날,i)&&!근무인가(w.q.근무[x.날][i]):휴무일(p,x.날,i);
       const 흐림=w&&근무인가(w.q.근무[x.날][i])?(i?'후':'전'):'';
-      h+=`<td class="d ${x.지난달?'prev':''} ${쉼?'off':''} ${빨강.has(x.날)?'over':''} ${주의.has(x.날+'|'+i)?'warn':''}" data-n="${n}" data-d="${x.날}" data-i="${i}"${흐림?` data-h="${흐림}"`:''}>${e(p.근무[x.날][i])}</td>`;
+      h+=`<td class="d ${x.지난달?'prev':''} ${쉼?'off':''} ${빨강.has(x.날)?'over':''} ${주의.has(x.날+'|'+i)?'warn':''} ${p.메모?.[x.날]?.[i]?'memo':''}" ${p.메모?.[x.날]?.[i]?`title="${e(p.메모[x.날][i])}"`:''} data-n="${n}" data-d="${x.날}" data-i="${i}"${흐림?` data-h="${흐림}"`:''}>${e(p.근무[x.날][i])}</td>`;
     }));
     h+='</tr>';
   });
   $('main').innerHTML=h+'</tbody>';
+  메모목록();
   if(typeof 끝고르기==='function' && window.끝준비) 끝고르기();
 }
 
@@ -843,7 +863,11 @@ $('file').onchange=async ev=>{
         식수={...틀,손:식수.손,고정:식수.고정}; 식수저장(); 식수그리기(); 상태표시();
         결과.push('식수표 틀(고정 명단)을 읽었습니다. "식수표" 단추를 누르세요.'); continue; }
       const 새=엑셀읽기(wb,XLSX);
-      if(책들[새.시트명] && !confirm(새.시트명+' 는 이미 있습니다. 화면에서 고친 내용을 버리고 엑셀 내용으로 바꿀까요?')) continue;
+      if(책들[새.시트명] && !confirm(새.시트명+' 는 이미 있습니다. 화면에서 고친 내용을 버리고 엑셀 내용으로 바꿀까요?\n(취소해도 엑셀의 메모는 가져옵니다)')){
+        const 있던=책들[새.시트명]; let 수=0;
+        새.기사.forEach(p=>{ const q=있던.기사.find(q=>q.이름===p.이름); if(!q) return;
+          Object.entries(p.메모).forEach(([날,m])=>m.forEach((t,i)=>{ if(t&&!q.메모?.[날]?.[i]){ q.메모??={}; (q.메모[날]??=['',''])[i]=t; 수++; } })); });
+        결과.push(`${새.시트명}: 화면 내용은 그대로 두고 메모 ${수}건을 가져왔습니다.`); 마지막=새.시트명; continue; }
       const 첫날=새.날들.find(x=>x.지난달)?.날;
       const 전=Object.values(책들).find(B=>B.시트명!==새.시트명&&B.노선===새.노선&&첫날&&B.날들.some(x=>x.날===첫날&&!x.지난달));
       if(전){ const 수=전달옮기기(전,새,false);
@@ -876,11 +900,21 @@ function 일보들에(날조건, 할일){
   return 결과;
 }
 
+$('memoBtn').onclick=()=>{ const 켬=$('memoBtn').classList.toggle('on'); 알림(켬?'메모를 쓸 날짜 칸을 누르세요.':''); };
 // 메인시트 칸 고치기
 $('main').onclick=ev=>{
   const t=ev.target, {n,d,i,f}=t.dataset;
   if(!d && !f) return;
   const p=DB.기사[n];
+  if($('memoBtn').classList.contains('on')){
+    if(!d) return 알림('메모는 날짜 칸에 씁니다.');
+    const 옛=p.메모?.[d]?.[i]||'';
+    const 글=prompt(`${p.이름} ${d} ${i==0?'오전':'오후'} 메모 (비우면 지움)`,옛);
+    $('memoBtn').classList.remove('on');
+    if(글===null) return;
+    기억(); p.메모??={}; p.메모[d]??=['','']; p.메모[d][i]=글.trim();
+    보관(); 다시그리기(); return;
+  }
   const v=prompt(d?`${p.이름} ${d} ${i==0?'오전':'오후'}\n(A, P, ㄱ, 연 …  비우면 휴무)`:`${p.이름||'새 기사'}: ${f==='차'?'차량(미지정은 비우기)':f}`, d?t.textContent:(p[f]??''));
   if(v===null) return;
   const 값=v.trim();
