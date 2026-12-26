@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261226-50)</title>
+<title>노선 배차 (20261226-51)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -215,6 +215,17 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 #moveLog table{border-collapse:collapse} #moveLog th,#moveLog td{border:1px solid #888;padding:2px 8px;text-align:center}
 #moveLog tr.sum td{font-weight:bold;background:#eee}
 #pick>div{max-height:80vh;overflow:auto}
+/* 마우스는 화살표(뾰족한 끝이 눌리는 점), 올라간 줄의 차량·기사 이름을 노랗게 */
+#main td[draggable=true], #main td[data-f="이름"][draggable=true], #main td[data-f="차"]{cursor:default}
+@media (hover:hover){ #main tbody tr:hover td.f1, #main tbody tr:hover td.f2, #main tbody tr:hover td.f3{background:#ffe066} }
+/* 선택만 한 칸: 커서와 파란 글자 표시를 숨깁니다 */
+input.고름{caret-color:transparent}
+input.고름::selection{background:transparent}
+/* 계약대수 */
+#main thead th.less{background:#ffc9c9;color:#900} #main thead th.more{background:#cfe0ff}
+#main thead th[data-day]{cursor:pointer} #main thead th.holi{color:#d00}
+#deal{font-size:13px;margin:2px 0} #deal details{display:inline-block;vertical-align:top;max-height:30vh;overflow:auto} #deal .bad{color:#b00}
+@media print{ #deal{display:none} }
 </style>
 <style id="page">@page{size:A4;margin:19mm 4mm 6mm}#main td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
 #main td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
@@ -225,7 +236,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261226-50</small></h1>
+<h1>노선 배차 <small>버전 20261226-51</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -246,11 +257,11 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 <div class="bar" id="routes"></div>
 </div>
 <div id="msg"></div>
-<div id="pick" hidden></div><div id="viewMain"><div id="selbar" hidden><span id="selInfo"></span><button data-s="copy">복사</button><button data-s="cut">잘라내기</button><button data-s="paste">붙여넣기</button><button data-s="del">지우기</button><button data-s="off">✕</button></div><div id="wait" hidden></div><div id="mainBox"><table id="main"></table></div><div id="moveLog"></div>
+<div id="pick" hidden></div><div id="viewMain"><div id="selbar" hidden><span id="selInfo"></span><button data-s="copy">복사</button><button data-s="cut">잘라내기</button><button data-s="paste">붙여넣기</button><button data-s="del">지우기</button><button data-s="off">✕</button></div><div id="wait" hidden></div><div id="deal"></div><div id="mainBox"><table id="main"></table></div><div id="moveLog"></div>
 <details id="memos" open></details>
 <div id="tip" class="hide"></div>
 <div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="carShift"><option value="0">전체 이동 없음</option><option value="4">전체 2대(4명) 아래로</option><option value="2">전체 1대(2명) 아래로</option><option value="-4">전체 2대(4명) 위로</option><option value="-2">전체 1대(2명) 위로</option></select> <button id="nextMonth">다음 달 만들기</button></div>
-<p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 뺄 기사는 이름을 위의 <b>대기 명단</b>으로 끌어 놓으세요(자리는 노란 <b>빈자리</b>로 남습니다). 대기 명단의 이름을 빈자리로 끌어 넣고, 새 기사는 빈자리를 눌러 이름을 치세요. 이름을 <b>다른 차의 줄 아무 곳</b>에 놓으면 [함께 넣기 / 맞바꾸기]를 고를 수 있습니다. 빈자리 줄을 없애려면 오른쪽 클릭. <b>근무 칸</b>은 마우스로 끌면 여러 칸이 골라지고, 고른 칸을 다시 끌면 옮겨집니다(<b>Ctrl</b>을 누른 채 놓으면 복사). Ctrl+C · Ctrl+X · Ctrl+V 도 됩니다. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 차량·기사·지난달 근무가 옮겨 가고, 휴무와 이번 달 근무는 그 줄에 남습니다. 기사가 옮겨 간 자리의 휴무가 그 기사의 휴무가 됩니다. <b>기사명을 더블클릭</b>하면 차량번호(일부)를 넣고, 차량·기사를 고르고, 날짜를 넣어 옮깁니다. 그 날부터 그 자리 근무를 이어받습니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 Shift를 누른 채 오른쪽 클릭하면 칠하기/지우기). 날짜 칸을 <b>오른쪽 클릭</b>하면 메모를 씁니다. 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
+<p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 뺄 기사는 이름을 위의 <b>대기 명단</b>으로 끌어 놓으세요(자리는 노란 <b>빈자리</b>로 남습니다). 대기 명단의 이름을 빈자리로 끌어 넣고, 새 기사는 빈자리를 눌러 이름을 치세요. 이름을 <b>다른 차의 줄 아무 곳</b>에 놓으면 [함께 넣기 / 맞바꾸기]를 고를 수 있습니다. 빈자리 줄을 없애려면 오른쪽 클릭. <b>근무 칸</b>은 마우스로 끌면 여러 칸이 골라지고, 고른 칸을 다시 끌면 옮겨집니다(<b>Ctrl</b>을 누른 채 놓으면 복사). Ctrl+C · Ctrl+X · Ctrl+V 도 됩니다. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 차량·기사·지난달 근무가 옮겨 가고, 휴무와 이번 달 근무는 그 줄에 남습니다. 기사가 옮겨 간 자리의 휴무가 그 기사의 휴무가 됩니다. <b>기사명을 더블클릭</b>하면 차량번호(일부)를 넣고, 차량·기사를 고르고, 날짜를 넣어 옮깁니다. 그 날부터 그 자리 근무를 이어받습니다. 다른 노선을 고르면 장기 지원도 할 수 있습니다. 칸은 한 번 누르면 선택, 두 번 누르거나 F2 를 누르면 고칩니다. 지원 근무는 원 노선 칸에 5-2A 처럼 적습니다. 날짜를 누르면 공휴일로 바꿉니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 Shift를 누른 채 오른쪽 클릭하면 칠하기/지우기). 날짜 칸을 <b>오른쪽 클릭</b>하면 메모를 씁니다. 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
 <div id="viewDay" class="hide">
  <div class="bar">
   <label>날짜 <input type="date" id="date"></label>
@@ -656,7 +667,7 @@ let DB=null, 지금=null;
 let 안저장=false, 연날='';   // 저장 안 한 일보가 있는지, 그 날짜
 const 이력=[];              // 되돌리기용 이전 상태
 // 고치기 직전 모습을 기억해 둡니다(최대 30번)
-function 기억(다른){ 이력.push(JSON.stringify({DB,지금,안저장,연날,날:$('date').value,대기,다른})); if(이력.length>30) 이력.shift(); }   // DB=전체 자료, 지금=화면에 보이는 일보
+function 기억(){ const 다른=DB?Object.values(책들).filter(B=>B.시트명!==DB.시트명&&책달(B)===책달(DB)):[]; 이력.push(JSON.stringify({DB,지금,안저장,연날,날:$('date').value,대기,다른})); if(이력.length>30) 이력.shift(); }   // DB=전체 자료, 지금=화면에 보이는 일보
 // 엑셀 글자에 특수문자가 있어도 화면이 깨지지 않게 합니다
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 옮기고 고친 '변경 이력'은 화면에 보이지 않게 거릅니다. ⚠ 경고, 불러오기·저장 결과, 오류는 그대로 보입니다.
@@ -788,7 +799,7 @@ $('wait').onchange=ev=>{
 
 // 자료는 이 PC의 브라우저 안에만 보관합니다(인터넷으로 보내지 않음)
 function 보관(){
-  if(DB) 책들[DB.시트명]=DB;
+  if(DB){ 책들[DB.시트명]=DB; 지원동기(); }
   try{localStorage.setItem(저장열쇠,JSON.stringify({책들,현재:DB?.시트명}));}
   catch(x){알림('브라우저 저장 실패: 백업 저장을 눌러 두세요.');}
   if(typeof 상태표시==='function') 상태표시();
@@ -921,9 +932,10 @@ function 메인그리기(){
   const 색=d=>({0:'sun',6:'sat'}[new Date(d).getUTCDay()]||'');
   let h='<thead><tr><th class="f1" rowspan="3">휴무</th><th class="f2" rowspan="3">차량</th><th class="f3" rowspan="3">기사명</th><th rowspan="3">만근</th><th rowspan="3">근무</th>';
   DB.날들.forEach(x=>h+=`<th colspan="2" class="${색(x.날)}">${요일[new Date(x.날).getUTCDay()]}</th>`);
-  h+='</tr><tr>'+DB.날들.map(x=>`<th colspan="2" class="${색(x.날)}">${x.일}</th>`).join('')+'</tr><tr>';
+  h+='</tr><tr>'+DB.날들.map(x=>`<th colspan="2" class="${색(x.날)}${날종류(x.날)===2?' holi':''}" data-day="${x.날}" title="누르면 공휴일 표시">${x.일}</th>`).join('')+'</tr><tr>';
+  const 약=계약();
   // 날짜별 근무 인원 (오전, 오후)
-  DB.날들.forEach(x=>[0,1].forEach(i=>h+=`<th>${DB.기사.filter(p=>p.이름&&근무인가(p.근무[x.날][i])).length}</th>`));
+  DB.날들.forEach(x=>[0,1].forEach(i=>{ const 수=근무수(x.날,i), 차=(약&&!x.지난달)?수-약[날종류(x.날)]:0; h+=`<th class="${차<0?'less':차>0?'more':''}">${수}</th>`; }));
   h+='</tr></thead><tbody>';
   const 차끝=차끝들();                                // 차량별 구분선
   DB.기사.forEach((p,n)=>{
@@ -947,7 +959,7 @@ function 메인그리기(){
     h+='</tr>';
   });
   $('main').innerHTML=h+'</tbody>';
-  메모목록(); 대기그리기(); 선택표시(); 근무집계그리기();
+  메모목록(); 대기그리기(); 선택표시(); 근무집계그리기(); 계약그리기();
   if(typeof 끝고르기==='function' && window.끝준비) 끝고르기();
 }
 
@@ -1371,8 +1383,8 @@ function 칸반영(n,d,i,f,v){
   } else {
     기억();
     if(d){
-      p.근무[d][i]=값;
-      바뀐=일보들에(날=>날===d, 일보=>일보맞추기(일보,p,Number(i),값));
+      const 쓸=지원쓰기(p,d,Number(i),값); p.근무[d][i]=쓸;
+      바뀐=일보들에(날=>날===d, 일보=>일보맞추기(일보,p,Number(i),쓸));
     } else p[f]=(f==='차'&&값==='미지정')?'':값;
   }
   보관(); 다시그리기();
@@ -1394,15 +1406,26 @@ function 칸열기(t){
   const {n,d,f}=t.dataset, p=DB.기사[n];
   const 처음=d?String(p.근무[d][t.dataset.i]??''):String(f==='차'?(p.차||''):(p[f]??''));
   const 입력=document.createElement('input'); 입력.size=1; 입력.value=처음; 입력.autocomplete='off';
-  편집={td:t,입력,처음,원래:t.innerHTML};
+  편집={td:t,입력,처음,원래:t.innerHTML,꼴:'고름'};       // 꼴: 고름(선택만) / 입력(바로 치는 중) / 고침(글자 고치기)
+  입력.className='고름'; if(matchMedia('(hover: none)').matches) 입력.inputMode='none';   // 폰: 처음 누를 때는 자판을 안 띄움
   if(d){ const x=칸위치(t); 고른=네모(x,x); } else 고른=null;
   setTimeout(선택표시,0);
   t.innerHTML=''; t.appendChild(입력); t.classList.add('편집');
   입력.focus(); 입력.select();                         // 전체가 잡혀 있어 바로 치면 덮어씁니다
   입력.onkeydown=칸키;
-  입력.onmouseup=ev=>{ if(입력.value===처음){ ev.preventDefault(); 입력.select(); } };
+  입력.oninput=()=>{ if(편집?.입력===입력&&편집.꼴==='고름'){ 편집.꼴='입력'; 입력.className=''; } };
+  입력.addEventListener('compositionstart',()=>입력.oninput());           // 한글은 조합을 시작할 때부터
+  입력.onmousedown=ev=>{ if(편집?.입력===입력&&편집.꼴!=='고침') ev.preventDefault(); };
+  입력.onclick=()=>{ if(입력.inputMode==='none') 고침열기(); };          // 폰: 한 번 더 누르면 입력
   입력.onblur=()=>{ if(편집?.입력===입력) setTimeout(()=>{ if(편집?.입력===입력) 칸닫기(true); },0); };
 }
+// 고른 칸을 '글자 고치기'로 바꿉니다 (두 번 누르기, F2)
+function 고침열기(){
+  if(!편집) return; const 입=편집.입력; 편집.꼴='고침'; 입.className='';
+  if(입.inputMode==='none'){ 입.inputMode=''; 입.blur(); }
+  입.focus(); 입.setSelectionRange(입.value.length,입.value.length);
+}
+$('main').addEventListener('dblclick',ev=>{ const t=ev.target.closest('td'); if(t&&편집?.td===t&&t.dataset.f!=='이름') 고침열기(); });
 // 고치던 칸을 닫습니다. 저장=false 면 고치기 전으로 (Esc)
 function 칸닫기(저장){
   if(!편집) return;
@@ -1425,12 +1448,19 @@ function 칸키(ev){
   else if(ev.key==='Tab') 열=ev.shiftKey?-1:1;
   else if(ev.key==='ArrowUp') 행=-1;
   else if(ev.key==='ArrowDown') 행=1;
-  else if(ev.key==='ArrowLeft'&&전부) 열=-1;
-  else if(ev.key==='ArrowRight'&&전부) 열=1;
+  else if(ev.key==='ArrowLeft'&&편집.꼴!=='고침') 열=-1;
+  else if(ev.key==='ArrowRight'&&편집.꼴!=='고침') 열=1;
   else if(ev.key==='Escape'){ ev.preventDefault(); const 그=편집.td; 칸닫기(false); return 칸열기(그); }
-  else if(ev.key==='F2'){ ev.preventDefault(); return el.setSelectionRange(el.value.length,el.value.length); }
+  else if(ev.key==='F2'){ ev.preventDefault(); return 고침열기(); }
+  else if((ev.key==='Delete'||ev.key==='Backspace')&&편집.꼴==='고름'){          // 선택한 칸 지우기
+    ev.preventDefault(); if(여러칸()){ 칸닫기(false); return 고른칸지우기(); }
+    const 주소=칸주소(편집.td); el.value=''; 칸닫기(true); const 다시=$('main').querySelector(주소); if(다시) 칸열기(다시); return; }
   else return;
   ev.preventDefault();
+  if(ev.shiftKey&&ev.key.startsWith('Arrow')&&편집.꼴==='고름'&&편집.td.dataset.d){      // Shift+화살표: 여러 칸 고르기
+    const 시작=칸위치(편집.td), 끝=편집.끝||시작;
+    편집.끝={r:Math.max(0,Math.min(DB.기사.length-1,끝.r+행)), c:Math.max(0,Math.min(DB.날들.length*2-1,끝.c+열))};
+    고른=네모(시작,편집.끝); return 선택표시(); }
   const 다음=이웃칸(편집.td,행,열), 주소=다음&&칸주소(다음);
   줄옮김=false; 칸닫기(true);
   if(주소&&!줄옮김) 칸열기($('main').querySelector(주소));   // 줄이 옮겨 갔으면 다른 사람 칸을 열지 않습니다
@@ -1471,16 +1501,20 @@ $('main').oncontextmenu=ev=>{
 ['sheet','meal'].forEach(이름=>{
   const 판=$(이름);
   판.addEventListener('focusin',ev=>{ const t=ev.target; if(!t.matches('td input, td select')) return;
-    t.dataset.처음=t.value; t.select?.(); });
+    t.dataset.처음=t.value; t.select?.(); if(t.tagName==='INPUT'){ t.dataset.꼴='고름'; t.classList.add('고름'); } });
+  const 바꿈=(t,꼴)=>{ t.dataset.꼴=꼴; t.classList.toggle('고름',꼴==='고름'); };
+  판.addEventListener('input',ev=>{ const t=ev.target; if(t.matches('td input')&&t.dataset.꼴==='고름') 바꿈(t,'입력'); });
+  판.addEventListener('compositionstart',ev=>{ if(ev.target.matches('td input')&&ev.target.dataset.꼴==='고름') 바꿈(ev.target,'입력'); });
+  판.addEventListener('dblclick',ev=>{ const t=ev.target.closest('td')?.querySelector('input'); if(t){ 바꿈(t,'고침'); t.focus(); t.setSelectionRange(t.value.length,t.value.length); } });
   // 마우스로 처음 누를 때는 전체 선택을 그대로 둡니다(바로 치면 덮어씀). 한 번 더 누르면 글자 사이에 커서
   let 새칸=null;
-  판.addEventListener('mousedown',ev=>{ 새칸=ev.target.tagName==='INPUT'&&document.activeElement!==ev.target?ev.target:null; });
+  판.addEventListener('mousedown',ev=>{ const t=ev.target; 새칸=t.tagName==='INPUT'&&document.activeElement!==t?t:null; if(t.tagName==='INPUT'&&document.activeElement===t&&t.dataset.꼴==='고름') ev.preventDefault(); });
   판.addEventListener('mouseup',ev=>{ if(새칸&&ev.target===새칸){ ev.preventDefault(); 새칸.select(); } 새칸=null; });
   // 칸의 빈 곳을 눌러도 그 칸이 선택됩니다
   판.addEventListener('click',ev=>{ if(ev.target.tagName==='TD') ev.target.querySelector('input,select')?.focus(); });
   판.addEventListener('keydown',ev=>{
     const t=ev.target; if(ev.isComposing||ev.altKey||ev.ctrlKey||ev.metaKey||!t.matches('td input, td select')) return;
-    const 글=t.tagName==='INPUT', 전부=!글||(t.selectionStart===0&&t.selectionEnd===t.value.length);
+    const 글=t.tagName==='INPUT', 전부=!글||t.dataset.꼴!=='고침';
     let dx=0, dy=0;
     if(ev.key==='Enter') dy=ev.shiftKey?-1:1;
     else if(ev.key==='ArrowUp') dy=-1;
@@ -1488,7 +1522,7 @@ $('main').oncontextmenu=ev=>{
     else if(ev.key==='ArrowLeft'&&전부) dx=-1;
     else if(ev.key==='ArrowRight'&&전부) dx=1;
     else if(ev.key==='Escape'&&글){ ev.preventDefault(); t.value=t.dataset.처음??t.value; t.select(); return; }
-    else if(ev.key==='F2'&&글){ ev.preventDefault(); return t.setSelectionRange(t.value.length,t.value.length); }
+    else if(ev.key==='F2'&&글){ ev.preventDefault(); 바꿈(t,'고침'); return t.setSelectionRange(t.value.length,t.value.length); }
     else return;
     ev.preventDefault();
     // 화면 위치를 보고 그 방향에서 가장 가까운 칸으로 갑니다
@@ -1541,7 +1575,7 @@ function 여러칸쓰기(바꿀것,말){
   const 바뀐=[], 날들=new Map();
   바꿀것.forEach(({r,c,값,메모})=>{
     const p=DB.기사[r], d=DB.날들[Math.floor(c/2)].날, i=c%2;
-    p.근무[d]??=['','']; p.근무[d][i]=값;
+    p.근무[d]??=['','']; 값=지원쓰기(p,d,i,값); p.근무[d][i]=값;
     if(메모!==undefined && (메모||p.메모?.[d]?.[i])){ (p.메모??={})[d]??=['','']; p.메모[d][i]=메모; }
     if(p.이름) 날들.set(r+'|'+c,{p,d,i,값});
   });
@@ -1628,7 +1662,7 @@ document.addEventListener('mousedown',ev=>{ if(고른&&!ev.target.closest?.('#ma
 // 키보드: Ctrl+C 복사, Ctrl+X 잘라내기, Ctrl+V 붙여넣기, Delete 지우기, Esc 풀기
 document.addEventListener('keydown',ev=>{
   if(!DB||!고른||고른.시트!==DB.시트명||$('viewMain').classList.contains('hide')) return;
-  const 글쓰는중=편집?편집.입력.value!==편집.처음:/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  const 글쓰는중=편집?(편집.꼴!=='고름'||편집.입력.value!==편집.처음):/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
   if(글쓰는중) return;
   const k=ev.key.toLowerCase(), 조합=ev.ctrlKey||ev.metaKey;
   let 일=null;
@@ -1713,14 +1747,175 @@ function 줄옮기기(a,b){
   보관(); 다시그리기();
   알림([m.이름+' 기사를 옮겼습니다. 자리가 바뀐 사람: '+[...이름들].join(', ')+' (잘못했으면 ↶ 되돌리기)',...말].join('\n'));
 }
+/* ═════ 지원 근무: 원 노선 ↔ 지원 받는 노선 ═════ */
+// 원 노선 칸에 5-2A, 5-2P 처럼 적으면 5-2번 시트의 같은 날짜에 A(오전), P(오후)로 나타납니다
+const 지원코드=v=>{ const m=String(v??'').trim().toUpperCase().match(/^(\d+(?:-\d+)?)번?\s*([AP])$/); return m?{노선:m[1], 반:m[2]==='A'?0:1, 글:m[2]}:null; };
+const 책노선=B=>String(B.시트명).split('_')[0].replace('번','').trim();
+const 책달=B=>String(B.시트명).split('_')[1];
+let 지원경고=[];
+// 다른 노선 시트를 잠깐 열어 일보까지 고치고 돌아옵니다
+function 책에서(C,f){ const 원=DB, 화면=지금, 안=안저장; DB=C; if(C!==원){ 지금=null; 안저장=false; } try{ return f(); } finally{ DB=원; if(C!==원){ 지금=화면; 안저장=안; } } }
+const 일보고침=(B,p,d,i,v)=>책에서(B,()=>일보들에(날=>날===d, 일보=>일보맞추기(일보,p,i,v)));
+function 일보빼기(B,이름,d,k){ if(d<오늘()) return; (B.일보[d]?.[k?'오후':'오전']||[]).forEach(x=>{ if(x.이름===이름){ x.이름=''; x.바뀜=true; } }); }
+// 원래 근무: 적어 둔 것이 있으면 그것, 없으면 짝의 반대, 짝을 모르면 빈칸 + 경고
+function 원래값(B,p,d,i,경고){
+  const 적힌=p.원래?.[d]?.[i];
+  if(적힌!==undefined&&적힌!==null) return 적힌;
+  if(휴무일(p,d,i)) return '';
+  const 짝=B.기사.filter(q=>q!==p&&q.이름&&q.차===p.차&&q.휴무===p.휴무&&!지원인가(B,q)&&!q.나감);
+  const 전=짝.some(q=>근무인가(q.근무[d]?.[0])), 후=짝.some(q=>근무인가(q.근무[d]?.[1]));
+  if(전!==후) return (i===0&&후)?'A':(i===1&&전)?'P':'';
+  경고?.add('⚠ '+책노선(B)+'번 '+p.이름+' '+Number(d.slice(5,7))+'/'+Number(d.slice(8))+': 원래 근무를 몰라 빈칸으로 두었습니다.');
+  return '';
+}
+// 사람이 칸에 값을 쓸 때: 지원 표시를 넣으면 원래 값을 기억하고, 지우면 원래 근무로 돌립니다
+function 지원쓰기(p,d,i,값){
+  const 전=String(p.근무[d]?.[i]??''), 새=지원코드(값), 옛=지원코드(전);
+  if(새){ if(!옛){ (p.원래??={})[d]??=[null,null]; p.원래[d][i]=전; } return 새.노선+새.글; }
+  if(옛&&!값) return 원래값(DB,p,d,i);
+  return 값;
+}
+// 같은 달 시트끼리 지원 근무를 맞춥니다 (저장할 때마다 실행)
+function 지원동기(){
+  if(!DB) return;
+  const 묶음=Object.values(책들).filter(B=>책달(B)===책달(DB)), 경고=new Set(), 원하는=new Map();
+  묶음.forEach(S=>S.기사.forEach(p=>{ if(!p.이름) return;
+    Object.entries(p.근무).forEach(([d,v])=>(v||[]).forEach((x,i)=>{
+      const c=지원코드(x); if(!c) return;
+      const T=묶음.find(B=>B!==S&&책노선(B)===c.노선); if(!T||!T.날들.some(z=>z.날===d)) return;
+      원하는.set([T.시트명,맨이름(p.이름),d,c.반].join('|'),{S,T,p,i,d,c});
+    }));
+  }));
+  // ① 전에 반영해 둔 칸 확인
+  묶음.forEach(T=>T.기사.forEach(q=>Object.entries(q.온곳||{}).forEach(([d,칸])=>칸.forEach((m,k)=>{
+    if(!m||!묶음.some(B=>책노선(B)===m.노선)) return;          // 원 노선을 안 불러왔으면 그대로 둡니다
+    const 키=[T.시트명,m.이름,d,k].join('|'), w=원하는.get(키), 값=String(q.근무[d]?.[k]??'').trim();
+    if(맨이름(q.이름)!==m.이름){ if(값===m.값) q.근무[d][k]=m.전; 칸[k]=null; return; }
+    if(!w){ if(값===m.값){ q.근무[d][k]=m.전; 일보빼기(T,q.이름,d,k); } 칸[k]=null; return; }     // 원 노선에서 지움
+    if(값!==m.값){                                               // 지원 받은 노선에서 지움 → 원 노선은 원래 근무
+      const v=원래값(w.S,w.p,d,w.i,경고); w.p.근무[d][w.i]=v; if(w.p.원래?.[d]) w.p.원래[d][w.i]=null;
+      일보고침(w.S,w.p,d,w.i,v); 일보빼기(T,q.이름,d,k); 원하는.delete(키); 칸[k]=null; return; }
+    원하는.delete(키);
+  }))));
+  // ② 새로 생긴 지원 근무 넣기
+  원하는.forEach(({S,T,p,d,c})=>{
+    const 같은=T.기사.filter(z=>z.이름&&맨이름(z.이름)===맨이름(p.이름));
+    let q=같은.find(z=>!지원인가(T,z))||같은[0];
+    if(!q){ T.기사.forEach(z=>z.지원=지원인가(T,z));
+      q={지원:true, 자동:true, 이름:p.이름, 차:'', 휴무:p.휴무, 만근:'', 근무:Object.fromEntries(T.날들.map(x=>[x.날,['','']]))}; T.기사.push(q); }
+    q.근무[d]??=['','']; const 값=String(q.근무[d][c.반]??'').trim();
+    if(값&&값.toUpperCase()!==c.글){ 경고.add('⚠ '+p.이름+' '+Number(d.slice(5,7))+'/'+Number(d.slice(8))+': '+책노선(S)+'번은 '+c.노선+c.글+' 인데 '+c.노선+'번에는 "'+값+'" 이 적혀 있어 바꾸지 않았습니다.'); return; }
+    if(!값&&근무인가(q.근무[d][1-c.반])){ 경고.add('⚠ '+p.이름+' '+Number(d.slice(5,7))+'/'+Number(d.slice(8))+': '+c.노선+'번에 이미 '+(c.반?'오전':'오후')+' 근무가 있어 '+(c.반?'오후':'오전')+' 지원을 넣지 않았습니다.'); return; }
+    q.근무[d][c.반]=c.글; ((q.온곳??={})[d]??=[null,null])[c.반]={노선:책노선(S), 이름:맨이름(p.이름), 값:c.글, 전:''};
+  });
+  // ③ 저절로 만든 줄이 비면 지웁니다
+  묶음.forEach(T=>T.기사=T.기사.filter(q=>!(q.자동&&!Object.values(q.온곳||{}).some(a=>a.some(Boolean))&&!Object.values(q.근무).some(v=>v.join('').trim()))));
+  지원경고=[...경고];
+}
+/* ── 장기 지원: 지정차가 있으면 그 차의 휴무, 없으면 원래 휴무 ── */
+function 장기지원(s,T,t,D,지정){
+  const p=DB.기사[s], q=T.기사[t], R=책노선(T), 못=[];
+  const 있던=T.기사.find(z=>z.이름&&맨이름(z.이름)===맨이름(p.이름));
+  if(지정&&있던&&!지원인가(T,있던)&&있던.차!==q.차)
+    return 알림('⚠ '+R+'번 시트에 '+있던.이름+' 기사 줄이 이미 '+있던.차+' 차에 있습니다. 지정차를 넣지 않았습니다. 그 줄의 차를 고르거나, 그 줄의 이름을 먼저 빼 주세요.');
+  기억();
+  const 날들=DB.날들.filter(x=>!x.지난달&&x.날>=D&&T.날들.some(z=>z.날===x.날)).map(x=>x.날), 바꾼=[];
+  const 같은차=T.기사.filter(z=>z!==q&&z.이름&&z.차===q.차&&!z.나감&&맨이름(z.이름)!==맨이름(p.이름)&&!지원인가(T,z));
+  날들.forEach(d=>{
+    const 전=(p.근무[d]||['','']).slice(); if(전.some(개인표시)) return;          // 승·연은 그대로
+    const 원칠=[0,1].map(i=>p.칠?.[d]?.[i]??null); let 새=전.slice(), 칠=null;
+    if(지정){
+      const 쉼=휴무일(q,d,0); 칠=[쉼?1:0,쉼?1:0];
+      if(쉼) 새=['','']; else {
+        const 일=(z,i)=>근무인가(z.근무[d]?.[i]);
+        let 반=null;
+        if(!q.이름&&일(q,0)!==일(q,1)) 반=일(q,0)?0:1;               // 빈자리를 고르면 그 자리 근무
+        else for(const z of [q,...같은차]) if(z.이름&&일(z,0)!==일(z,1)){ 반=일(z,0)?1:0; break; }   // 고른 기사(짝)의 반대
+        if(반===null){ 못.push(Number(d.slice(8))); return; }
+        새=['','']; 새[반]=R+(반?'P':'A');
+      }
+    } else { if(!전.some(근무인가)) return; 새=전.map((v,i)=>근무인가(v)?R+(i?'P':'A'):v); }
+    (p.원래??={})[d]=전; p.근무[d]=새; if(칠) (p.칠??={})[d]=칠;
+    바꾼.push({d,원칠});
+    [0,1].forEach(i=>{ if(전[i]!==새[i]) 일보고침(DB,p,d,i,새[i]); });
+  });
+  // 같은 차에 같은 시간(오전/오후) 근무하는 다른 기사가 있으면 알려 줍니다
+  const 겹침={}; if(지정) 바꾼.forEach(({d})=>[0,1].forEach(i=>{ if(!근무인가(p.근무[d][i])) return;
+    [q,...같은차].forEach(z=>{ if(z.이름&&근무인가(z.근무[d]?.[i])) (겹침[z.이름]??=[]).push(Number(d.slice(8))); }); }));
+  const 겹침말=Object.entries(겹침).map(([n,v])=>'⚠ '+q.차+' 차에서 '+n+' 기사와 같은 시간에 겹치는 날이 '+v.length+'일 있습니다 ('+v.slice(0,6).join(', ')+'일'+(v.length>6?' …':'')+'). 근무를 정리해 주세요.');
+  p.지원중={노선:R, 차:지정?q.차:'', 부터:D, 날:바꾼};
+  if(지정&&!T.기사.some(z=>z.이름&&맨이름(z.이름)===맨이름(p.이름))){        // 지정차 줄 만들기
+    T.기사.forEach(z=>z.지원=지원인가(T,z));
+    let 끝=t; T.기사.forEach((z,k)=>{ if(z.차===q.차&&!z.지원) 끝=k; });
+    T.기사.splice(끝+1,0,{지원:false, 자동:true, 이름:p.이름, 차:q.차, 휴무:q.휴무, 만근:q.만근, 근무:Object.fromEntries(T.날들.map(x=>[x.날,['','']]))});
+  }
+  고른=null; 보관(); 다시그리기();
+  알림([p.이름+' 기사 장기 지원을 넣었습니다.', 못.length?'⚠ 짝의 근무를 몰라 바꾸지 않은 날: '+못.join(', ')+'일. 직접 넣어 주세요.':'', ...겹침말].filter(Boolean).join('\n'));
+}
+function 지원끝(s,E){
+  const p=DB.기사[s], 중=p.지원중; if(!중) return;
+  기억();
+  중.날.filter(x=>x.d>=E).forEach(({d,원칠})=>{
+    const 지금값=(p.근무[d]||['','']).slice(), 옛=(p.원래?.[d]||['','']).map(v=>v??'');
+    p.근무[d]=옛; if(중.차){ (p.칠??={})[d]=원칠; } if(p.원래) delete p.원래[d];
+    [0,1].forEach(i=>{ if(지금값[i]!==옛[i]) 일보고침(DB,p,d,i,옛[i]); });
+  });
+  중.날=중.날.filter(x=>x.d<E); if(!중.날.length) delete p.지원중; else 중.끝=E;
+  보관(); 다시그리기(); 알림(p.이름+' 기사 장기 지원을 '+Number(E.slice(8))+'일부터 끝냈습니다.');
+}
+function 날짜묻기(말){
+  const 날들=DB.날들.filter(d=>!d.지난달), 답=prompt(말+'\n몇 일부터입니까? (1 ~ '+날들.length+')',''); if(답===null||답==='') return null;
+  const 날=날들.find(d=>Number(d.날.slice(8))===Number(답.trim()));
+  if(!날){ 알림('⚠ 날짜를 잘못 넣었습니다. 바꾸지 않았습니다.'); return null; }
+  return 날.날;
+}
+
+/* ═════ 계약대수 알림 ═════ */
+const 계약기본={'1-1':[12,10,9], '5':[12,10,9], '5-2':[10,9,8], '87':[7,6,5]};   // [평일, 토요일, 일요일·공휴일]
+const 고정휴일=['01-01','03-01','05-05','06-06','08-15','10-03','10-09','12-25'];
+const 계약=()=>DB.계약||계약기본[책노선(DB)]||null;
+function 날종류(d){
+  const 요=new Date(d).getUTCDay(), 요일값=요===0?2:요===6?1:0;
+  if(DB.휴일?.[d]!==undefined) return DB.휴일[d]?2:요일값;                 // 날짜를 눌러 정한 것이 먼저
+  const t=DB.일보[d]?.종류; if(t) return t==='공휴일'?2:t==='토요일'?1:0;
+  return 고정휴일.includes(d.slice(5))?2:요일값;
+}
+const 근무수=(d,i)=>DB.기사.filter(p=>p.이름&&근무인가(p.근무[d]?.[i])).length;
+function 계약그리기(){
+  const 칸=$('deal'); if(!DB){ 칸.innerHTML=''; return; }
+  const c=계약(), 틀림=[];
+  if(c) DB.날들.filter(x=>!x.지난달).forEach(x=>{
+    const 필요=c[날종류(x.날)], 말=['오전','오후'].map((반,i)=>{ const 차=근무수(x.날,i)-필요; return 차?반+' '+Math.abs(차)+'명 '+(차<0?'부족':'남음'):''; }).filter(Boolean);
+    if(말.length) 틀림.push(x.일+'일('+요일[new Date(x.날).getUTCDay()]+') '+말.join(', ')+' (계약 '+필요+'대)');
+  });
+  const 열림=칸.querySelector('details')?.open;
+  칸.innerHTML=지원경고.map(m=>`<div class="bad">${e(m)}</div>`).join('')
+    +(c?(틀림.length?`<details${열림?' open':''}><summary>⚠ 계약대수와 안 맞는 날 ${틀림.length}일 (눌러서 보기)</summary>${틀림.map(t=>`<div>${e(t)}</div>`).join('')}</details>`:'<span>계약대수에 모두 맞습니다.</span>'):'<span>이 노선은 계약대수를 모릅니다.</span>')
+    +' <button data-deal="1">계약대수 '+(c?c.join('/'):'넣기')+'</button>';
+}
+$('deal').onclick=ev=>{ if(!ev.target.dataset.deal) return;
+  const 답=prompt('계약대수를 평일,토요일,일요일·공휴일 순서로 넣으세요. 예) 12,10,9',(계약()||[]).join(',')); if(!답) return;
+  const 수=답.split(/[,\s\/]+/).map(Number); if(수.length!==3||수.some(n=>!(n>=0))) return 알림('⚠ 숫자 세 개를 넣어 주세요.');
+  기억(); DB.계약=수; 보관(); 다시그리기();
+};
+// 메인시트의 날짜를 누르면 공휴일 ↔ 요일대로 (같은 달 모든 노선에 적용)
+$('main').addEventListener('click',ev=>{
+  const h=ev.target.closest('th[data-day]'); if(!h||!DB) return;
+  const d=h.dataset.day, 지금휴=날종류(d)===2;
+  if(!confirm(d+(지금휴?' 을 공휴일이 아닌 요일대로 셀까요?':' 을 공휴일로 셀까요?'))) return;
+  기억(); Object.values(책들).filter(B=>책달(B)===책달(DB)).forEach(B=>(B.휴일??={})[d]=!지금휴); 보관(); 다시그리기();
+});
 // ── 날짜를 정해 옮기기: 이름 더블클릭 → 차량번호 일부 → "차량 · 기사" 고르기 → 날짜 ──
 // 고른 날부터 옮기는 기사는 그 자리의 근무를 이어받고, 빠지는 기사는 전날까지 기록을 남깁니다.
 // 한 사람의 지난 기록(어느 노선·차에서 일했는지)은 p.곳[날짜] 에 적어 두고 사람을 따라갑니다.
 const 이력있음=p=>!!(p&&(p.나감||Object.keys(p.곳||{}).length));
 const 개인표시=v=>['승','연'].includes(String(v??'').trim());          // 승무정지·연차는 사람을 따라갑니다
 const 같은달=B=>B.시트명.split('_')[1]===DB.시트명.split('_')[1];
-function 차번호로옮기기(s){
+function 차번호로옮기기(s,계속){
   const p=DB.기사[s]; if(!p?.이름) return;
+  if(p.지원중&&!계속) return 고르기창(p.이름+' 기사는 '+p.지원중.노선+'번 장기 지원 중입니다.',[
+    ['지원 끝 (날짜 고르기)',()=>{ const D=날짜묻기('지원을 끝냅니다.'); if(D) 지원끝(s,D); }],
+    ['다른 자리로 옮기기',()=>차번호로옮기기(s,true)]]);
   const 글=(prompt(p.이름+' 기사를 옮길 차량번호를 넣으세요. (일부만 넣어도 됩니다)','')||'').trim(); if(!글) return;
   보관();
   const 목록=[];
@@ -1729,19 +1924,22 @@ function 차번호로옮기기(s){
     목록.push({B,t,말:(B===DB?'':'['+B.시트명.split('_')[0]+'] ')+q.차+' · '+(q.이름||'빈자리')+' ('+(q.휴무||'휴무없음')+')'});
   }));
   if(!목록.length) return 알림('⚠ "'+글+'" 이 들어간 차가 없습니다. 옮기지 않았습니다.');
+  const 옮기기=x=>{ const D=날짜묻기(x.말+'\n고른 날부터 '+p.이름+' 기사가 근무합니다.'); if(D) 날짜이동(s,x.B,x.t,D); };
+  const 지원=(x,지정)=>{ const D=날짜묻기(책노선(x.B)+'번 장기 지원'+(지정?' (지정차 '+x.B.기사[x.t].차+')':' (지정차 없음)')); if(D) 장기지원(s,x.B,x.t,D,지정); };
   고르기창(p.이름+' 기사를 어느 자리로 옮길까요?',목록.map(x=>[x.말,()=>{
-    const 날들=DB.날들.filter(d=>!d.지난달);
-    const 답=prompt(x.말+'\n몇 일부터 옮길까요? (1 ~ '+날들.length+')\n고른 날부터 '+p.이름+' 기사가 근무합니다.',''); if(답===null||답==='') return;
-    const 날=날들.find(d=>Number(d.날.slice(8))===Number(답.trim()));
-    if(!날) return 알림('⚠ 날짜를 잘못 넣었습니다. 옮기지 않았습니다.');
-    날짜이동(s,x.B,x.t,날.날);
+    if(x.B===DB) return 옮기기(x);
+    const q=x.B.기사[x.t];
+    고르기창(책노선(x.B)+'번으로 어떻게 보낼까요?',[
+      ['장기 지원: 지정차 '+q.차+' ('+(q.이름?q.이름+' 기사와 반대':'빈자리')+', 차 휴무를 따름)',()=>지원(x,true)],
+      ['장기 지원: 지정차 없음 (원래 휴무 그대로)',()=>지원(x,false)],
+      ['완전 이동 (원 노선에서 빠짐)',()=>옮기기(x)]]);
   }]));
 }
 function 날짜이동(s,B,t,D){
   const A=DB, p=A.기사[s], q=B.기사[t];
   if(p.나감&&D<p.나감) return 알림('⚠ '+p.이름+' 기사는 '+Number(p.나감.slice(8))+'일부터 옮길 수 있습니다. (그 전날까지는 원래 자리 기록이 있습니다)');
   if(!B.날들.some(x=>x.날===D)) return 알림('⚠ 그 시트에는 이 날짜가 없습니다.');
-  기억(B!==A?B:null);
+  기억();
   A.기사.forEach(z=>z.지원=지원인가(A,z)); B.기사.forEach(z=>z.지원=지원인가(B,z));
   const 노선A=A.시트명.split('_')[0], 노선B=B.시트명.split('_')[0];
   const 날들=A.날들.map(x=>x.날), 새날=A.날들.filter(x=>!x.지난달).map(x=>x.날), 전=새날.filter(d=>d<D), 후=새날.filter(d=>d>=D);
@@ -1909,7 +2107,7 @@ $('check').onclick=()=>{
 $('nextMonth').onclick=()=>{
   if(!DB) return 알림('먼저 엑셀을 불러오세요.');
   const 빠진=DB.기사.filter(p=>p.나감).map(p=>p.이름);
-  const 전달={...DB, 기사:DB.기사.filter(p=>!p.나감)};
+  const 전달={...DB, 기사:DB.기사.filter(p=>!p.나감&&!p.자동)};
   const 새=다음달(전달);
   if(책들[새.시트명]) return 알림(새.시트명+' 는 이미 있습니다. 위의 노선 단추를 눌러 여세요.');
   if(!버려도되나()) return;
@@ -1937,7 +2135,7 @@ $('addMan').onclick=()=>{
 };
 $('undo').onclick=()=>{
   if(!이력.length) return 알림('되돌릴 것이 없습니다.');
-  const 옛=JSON.parse(이력.pop()); ({DB,지금,안저장,연날}=옛); 대기=옛.대기||대기; 대기저장(); if(옛.다른) 책들[옛.다른.시트명]=옛.다른; $('date').value=옛.날; 보관(); 다시그리기(); 일보그리기(); 탭그리기(); 알림('한 번 되돌렸습니다.');
+  const 옛=JSON.parse(이력.pop()); ({DB,지금,안저장,연날}=옛); 대기=옛.대기||대기; 대기저장(); (옛.다른||[]).forEach(B=>책들[B.시트명]=B); $('date').value=옛.날; 보관(); 다시그리기(); 일보그리기(); 탭그리기(); 알림('한 번 되돌렸습니다.');
 };
 
 $('date').onchange=()=>{일보열기();탭그리기();};
