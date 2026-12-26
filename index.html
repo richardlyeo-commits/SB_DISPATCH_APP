@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261226-51)</title>
+<title>노선 배차 (20261226-52)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -226,6 +226,13 @@ input.고름::selection{background:transparent}
 #main thead th[data-day]{cursor:pointer} #main thead th.holi{color:#d00}
 #deal{font-size:13px;margin:2px 0} #deal details{display:inline-block;vertical-align:top;max-height:30vh;overflow:auto} #deal .bad{color:#b00}
 @media print{ #deal{display:none} }
+
+/* 일보 성명 칸 색 (인쇄에도 나옵니다) */
+#sheet td.green, #sheet td.green select, #sheet tr.chg td.green, #sheet tr.chg td.green select{background:#e2efda!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#sheet td.sky, #sheet td.sky select, #sheet tr.chg td.sky, #sheet tr.chg td.sky select{background:#ddebf7!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tip{position:fixed;left:10px;right:10px;bottom:50px;background:#222;color:#fff;padding:10px;border-radius:6px;font-size:15px;z-index:99}
+#deal details .box{max-height:28vh;overflow:auto;border:1px solid #ccc;background:#fff;padding:4px 8px}
+#msg summary,#deal summary{cursor:pointer}
 </style>
 <style id="page">@page{size:A4;margin:19mm 4mm 6mm}#main td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
 #main td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
@@ -236,7 +243,7 @@ input.고름::selection{background:transparent}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261226-51</small></h1>
+<h1>노선 배차 <small>버전 20261226-52</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -628,6 +635,8 @@ function 일보만들기(DB, 날, 종류){
     if(빈.length) 결과.남음.push(`${반} 빈 차 ${빈.join(', ')} → 지원 가능: ${후보.join(', ')||'없음'}`);
     if(r.남음.length) 결과.남음.push(반+' 남는 근무자: '+r.남음.join(', '));
   });
+  // 자동으로 정한 순번·차량 (나중에 손으로 바꾼 것을 알아보려고)
+  결과.자동={}; ['오전','오후'].forEach(반=>결과.자동[반]={수:결과[반].length, 자리:Object.fromEntries(결과[반].map((x,k)=>[x.이름,[k,String(x.차)]]).filter(a=>a[0]))});
   return 결과;
 }
 
@@ -672,7 +681,15 @@ function 기억(){ const 다른=DB?Object.values(책들).filter(B=>B.시트명!=
 const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 옮기고 고친 '변경 이력'은 화면에 보이지 않게 거릅니다. ⚠ 경고, 불러오기·저장 결과, 오류는 그대로 보입니다.
 const 이력글=/일보에 반영|^\d{4}-\d{2}-\d{2} |^일보는 |^지난 날짜라서|^이 날짜의 일보|메인시트를 고쳤습니다|기사를 .*(옮겼|넣었|뺐|보냈|지웠)습니다|줄을 옮겼습니다|맞바꿨습니다|^(옮겼|붙여 넣었|채워 넣었|지웠)습니다/;
-const 알림=t=>$('msg').textContent=String(t).split('\n').filter(x=>x.startsWith('⚠')||!이력글.test(x)).join('\n');
+let 알림시계=0;
+const 알림=t=>{
+  const 줄=String(t).split('\n').filter(x=>x.startsWith('⚠')||!이력글.test(x)).filter(Boolean), m=$('msg');
+  clearTimeout(알림시계);
+  if(줄.length<2) m.textContent=줄[0]||'';                       // 한 줄이면 그대로
+  else m.innerHTML=`<details><summary>${e(줄[0])} (외 ${줄.length-1}건, 눌러서 보기)</summary>${줄.slice(1).map(x=>`<div>${e(x)}</div>`).join('')}</details>`;
+  // '했습니다' 같은 안내는 6초 뒤 지웁니다 (⚠ 경고는 남김)
+  if(줄.length===1&&!줄[0].includes('⚠')&&/(넣었|만들었|끝냈|저장했|불러왔)습니다/.test(줄[0])) 알림시계=setTimeout(()=>m.textContent='',6000);
+};
 
 /* ── 대기 명단: 자리에서 뺀 기사를 잠시 두는 곳 ── */
 // 한 사람 = {번호, 이름, 원노선, 갈노선, 달, 지난:{날짜:{근무,칠,메모}}}
@@ -1011,8 +1028,53 @@ function 일보그리기(){
     <tr><td class="t1" colspan="4"></td><td class="t1"><span class="title">배차일보</span></td><td class="t1"></td><td class="sg t1">주 임</td><td class="sg t1">소 장</td><td class="sg t1">팀 장</td></tr>
     <tr><td class="t2" colspan="2"></td><td class="t2 route">${e(노선)}</td><td class="t2"></td><td class="t2 day">${날짜글}</td><td class="t2"></td><td class="sg t2"></td><td class="sg t2"></td><td class="sg t2"></td></tr></table>`
     +표('오전')+표('오후')+`<div class="foot">${날짜글}</div>`;
+  색표시();
   줄높이();
 }
+
+/* ── 성명 칸 색: 연두=추가근무(휴무일 근무), 하늘=원래 근무가 아닌 것. 지원 기사는 항상 하늘 ── */
+function 근무설명(반,k){
+  const x=지금?.[반]?.[k]; if(!x||!x.이름) return null;
+  const 날=$('date').value, i=반==='오전'?0:1;
+  if(String(x.이름).includes('·')) return {색:'sky', 글:['한 자리를 두 기사가 나눠 운행']};
+  const p=DB.기사.find(p=>p.이름===x.이름); if(!p) return null;
+  const 값=String(p.근무[날]?.[i]??'').trim(), 글=[];
+  // 지원: 다른 노선에서 온 기사
+  const 온=p.온곳?.[날]?.[i], 지원=!!온||지원인가(DB,p);
+  if(지원) 글.push('지원'+(온?': '+온.노선+'번에서':(지원설명(DB,p,날)?': '+지원설명(DB,p,날):'')));
+  // 추가근무: 쉬는 날에 근무
+  const 추가=근무인가(값)&&휴무일(p,날,i);
+  if(추가) 글.push('추가근무: 원래 휴무일');
+  // 그 밖에 원래와 다른 것
+  if(!추가&&!지원&&값==='ㄱ') 글.push('원래 근무와 다른 근무(ㄱ)');
+  const 원차=String(p.차??'').trim(), 오늘차=String(x.차??'').trim();
+  if(!지원&&/^\d+$/.test(원차)&&원차!==오늘차) 글.push('차 바뀜: 원래 '+원차+'호 → 오늘 '+오늘차+'호');
+  const 처=p.처음?.[날];
+  if(처&&처.이름===p.이름&&!근무인가(처.값[i])&&근무인가(처.값[1-i])) 글.push('시간 바뀜: 원래 '+(i?'오전':'오후'));
+  if(!근무인가(값)) 글.push('메인시트에는 '+반+' 근무가 없음');
+  const 자=지금.자동?.[반], 옛=자?.자리[x.이름];
+  if(옛&&옛[0]!==k&&자.수===지금[반].length) 글.push('순번 바뀜: '+(옛[0]+1)+' → '+(k+1));
+  if(!글.length) return null;
+  return {색:지원?'sky':(추가?'green':'sky'), 글};
+}
+function 색표시(){
+  document.querySelectorAll('#sheet select[data-f="이름"]').forEach(s=>{
+    const td=s.closest('td'), r=근무설명(s.dataset.b,+s.dataset.k);
+    td.classList.remove('sky','green'); td.removeAttribute('title'); s.removeAttribute('title');
+    if(!r) return;
+    td.classList.add(r.색); td.title=s.title=r.글.join(' · ');
+  });
+}
+// 이름·차를 바꾸면 색도 다시 정합니다
+document.addEventListener('change',ev=>{ if(ev.target.closest('#sheet')) setTimeout(색표시,0); });
+// 폰: 색칠한 이름을 누르면 설명이 잠깐 뜹니다
+document.addEventListener('pointerdown',ev=>{
+  if(ev.pointerType!=='touch') return;
+  const td=ev.target.closest?.('#sheet td[title]'); if(!td) return;
+  document.querySelector('.tip')?.remove();
+  const t=document.createElement('div'); t.className='tip noprint'; t.textContent=td.title; document.body.appendChild(t);
+  setTimeout(()=>t.remove(),4000);
+});
 
 // 위 여백을 크게 해도 한 장에 들어가도록 줄 높이를 조절합니다
 function 줄높이(){
@@ -1770,6 +1832,8 @@ function 원래값(B,p,d,i,경고){
 }
 // 사람이 칸에 값을 쓸 때: 지원 표시를 넣으면 원래 값을 기억하고, 지우면 원래 근무로 돌립니다
 function 지원쓰기(p,d,i,값){
+  // 처음 고치기 전의 오전·오후를 적어 둡니다
+  if((p.처음??={})[d]?.이름!==p.이름) p.처음[d]={이름:p.이름, 값:[0,1].map(k=>String(p.근무[d]?.[k]??''))};
   const 전=String(p.근무[d]?.[i]??''), 새=지원코드(값), 옛=지원코드(전);
   if(새){ if(!옛){ (p.원래??={})[d]??=[null,null]; p.원래[d][i]=전; } return 새.노선+새.글; }
   if(옛&&!값) return 원래값(DB,p,d,i);
@@ -1804,9 +1868,14 @@ function 지원동기(){
     if(!q){ T.기사.forEach(z=>z.지원=지원인가(T,z));
       q={지원:true, 자동:true, 이름:p.이름, 차:'', 휴무:p.휴무, 만근:'', 근무:Object.fromEntries(T.날들.map(x=>[x.날,['','']]))}; T.기사.push(q); }
     q.근무[d]??=['','']; const 값=String(q.근무[d][c.반]??'').trim();
-    if(값&&값.toUpperCase()!==c.글){ 경고.add('⚠ '+p.이름+' '+Number(d.slice(5,7))+'/'+Number(d.slice(8))+': '+책노선(S)+'번은 '+c.노선+c.글+' 인데 '+c.노선+'번에는 "'+값+'" 이 적혀 있어 바꾸지 않았습니다.'); return; }
+    // 'ㄱ)' 는 넣으려다 취소한 칸이라 건드리지 않습니다
+    if(값==='ㄱ)'){ 경고.add('⚠ '+p.이름+' '+Number(d.slice(5,7))+'/'+Number(d.slice(8))+': '+책노선(S)+'번은 '+c.노선+c.글+' 인데 '+c.노선+'번에는 "ㄱ)"(취소)입니다.'); return; }
+    // 'ㄱ' 이 이미 있으면 지원이 반영된 칸으로 봅니다
+    if(값&&값!=='ㄱ'&&값.toUpperCase()!==c.글){ 경고.add('⚠ '+p.이름+' '+Number(d.slice(5,7))+'/'+Number(d.slice(8))+': '+책노선(S)+'번은 '+c.노선+c.글+' 인데 '+c.노선+'번에는 "'+값+'" 이 적혀 있어 바꾸지 않았습니다.'); return; }
     if(!값&&근무인가(q.근무[d][1-c.반])){ 경고.add('⚠ '+p.이름+' '+Number(d.slice(5,7))+'/'+Number(d.slice(8))+': '+c.노선+'번에 이미 '+(c.반?'오전':'오후')+' 근무가 있어 '+(c.반?'오후':'오전')+' 지원을 넣지 않았습니다.'); return; }
-    q.근무[d][c.반]=c.글; ((q.온곳??={})[d]??=[null,null])[c.반]={노선:책노선(S), 이름:맨이름(p.이름), 값:c.글, 전:''};
+    // 지정차를 받은 장기 지원은 A·P, 그 밖의 지원은 ㄱ (오전·오후는 칸 위치로 구분)
+    const 지정=!!p.지원중?.차&&p.지원중.날.some(x=>x.d===d), 넣을=값||(지정?c.글:'ㄱ');
+    q.근무[d][c.반]=넣을; ((q.온곳??={})[d]??=[null,null])[c.반]={노선:책노선(S), 이름:맨이름(p.이름), 값:넣을, 전:''};
   });
   // ③ 저절로 만든 줄이 비면 지웁니다
   묶음.forEach(T=>T.기사=T.기사.filter(q=>!(q.자동&&!Object.values(q.온곳||{}).some(a=>a.some(Boolean))&&!Object.values(q.근무).some(v=>v.join('').trim()))));
@@ -1889,8 +1958,10 @@ function 계약그리기(){
     if(말.length) 틀림.push(x.일+'일('+요일[new Date(x.날).getUTCDay()]+') '+말.join(', ')+' (계약 '+필요+'대)');
   });
   const 열림=칸.querySelector('details')?.open;
-  칸.innerHTML=지원경고.map(m=>`<div class="bad">${e(m)}</div>`).join('')
-    +(c?(틀림.length?`<details${열림?' open':''}><summary>⚠ 계약대수와 안 맞는 날 ${틀림.length}일 (눌러서 보기)</summary>${틀림.map(t=>`<div>${e(t)}</div>`).join('')}</details>`:'<span>계약대수에 모두 맞습니다.</span>'):'<span>이 노선은 계약대수를 모릅니다.</span>')
+  // 지원 확인과 계약대수를 한 줄에 모읍니다
+  const 머리=[지원경고.length?`지원 확인 ${지원경고.length}건`:'', 틀림.length?`계약대수 어긋남 ${틀림.length}일`:''].filter(Boolean).join(' · ');
+  const 속=지원경고.map(m=>`<div class="bad">${e(m)}</div>`).join('')+틀림.map(t=>`<div>${e(t)}</div>`).join('');
+  칸.innerHTML=(머리?`<details${열림?' open':''}><summary>⚠ ${머리} [보기]</summary><div class="box">${속}</div></details>`:`<span>${c?'계약대수에 모두 맞습니다.':'이 노선은 계약대수를 모릅니다.'}</span>`)
     +' <button data-deal="1">계약대수 '+(c?c.join('/'):'넣기')+'</button>';
 }
 $('deal').onclick=ev=>{ if(!ev.target.dataset.deal) return;
