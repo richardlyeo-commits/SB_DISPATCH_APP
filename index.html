@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261226-53)</title>
+<title>노선 배차 (20261226-54)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -234,8 +234,8 @@ input.고름::selection{background:transparent}
 #deal details .box{max-height:28vh;overflow:auto;border:1px solid #ccc;background:#fff;padding:4px 8px}
 #msg summary,#deal summary{cursor:pointer}
 
-/* 마우스가 있는 세로줄: 원래 색이 비치는 연한 노랑(화면에서만) */
-@media screen and (hover:hover){ :is(#main,#side) .십자{background-image:linear-gradient(rgba(255,214,0,.35),rgba(255,214,0,.35))!important} }
+/* 마우스가 가리키는 칸 하나만: 원래 색이 비치는 연한 노랑(화면에서만) */
+@media screen and (hover:hover){ :is(#main,#side) td:hover, :is(#main,#side) th:hover{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))!important} }
 /* 좌우 두 노선 */
 #pair{display:flex;align-items:flex-start;gap:0}
 #pair>#mainBox{flex:1 1 auto;min-width:0}
@@ -243,7 +243,7 @@ input.고름::selection{background:transparent}
 #gutter,#sidePane{display:none}
 #pair.two>#gutter{display:block;flex:0 0 8px;align-self:stretch;background:#bbb;cursor:col-resize;touch-action:none}
 #pair.two>#sidePane{display:block;flex:1 1 0;min-width:0}
-#sideHead{font-size:12px;background:#fff3cd;padding:1px 6px}
+#sideHead{font-size:12px;background:#fff3cd;padding:2px 6px;margin-left:10px} #sideHead select{font-size:12px;padding:0 4px}
 #sideBox{overflow:auto;border:1px solid #888}
 #side{border-collapse:separate;border-spacing:0}
 #side td{cursor:default} #side .f2{left:0!important} #side .f3{left:var(--f3,50px)!important}
@@ -259,7 +259,7 @@ input.고름::selection{background:transparent}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261226-53</small></h1>
+<h1>노선 배차 <small>버전 20261226-54</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -280,7 +280,7 @@ input.고름::selection{background:transparent}
 <div class="bar" id="routes"></div>
 </div>
 <div id="msg"></div>
-<div id="pick" hidden></div><div id="viewMain"><div id="selbar" hidden><span id="selInfo"></span><button data-s="copy">복사</button><button data-s="cut">잘라내기</button><button data-s="paste">붙여넣기</button><button data-s="del">지우기</button><button data-s="off">✕</button></div><div id="wait" hidden></div><div id="deal"></div><div class="bar viewbar"><button id="sideBtn">◫ 옆에 노선 보기</button> <button id="freezeBtn" title="칸을 하나 고른 뒤 누르면 그 위쪽 줄과 왼쪽 칸이 고정됩니다">틀 고정</button> <button id="unfreezeBtn">고정 해제</button></div><div id="pair"><div id="mainBox"><table id="main"></table></div><div id="gutter" title="끌어서 폭 조절"></div><div id="sidePane"><div id="sideHead">보기 전용 <select id="sideSel"></select></div><div id="sideBox"><table id="side"></table></div></div></div><div id="moveLog"></div>
+<div id="pick" hidden></div><div id="viewMain"><div id="selbar" hidden><span id="selInfo"></span><button data-s="copy">복사</button><button data-s="cut">잘라내기</button><button data-s="paste">붙여넣기</button><button data-s="del">지우기</button><button data-s="off">✕</button></div><div id="wait" hidden></div><div id="deal"></div><div class="bar viewbar"><button id="sideBtn">◫ 옆에 노선 보기</button> <button id="freezeBtn" title="칸을 하나 고른 뒤 누르면 그 위쪽 줄과 왼쪽 칸이 고정됩니다">틀 고정</button> <button id="unfreezeBtn">고정 해제</button> <span id="sideHead" hidden>오른쪽(보기 전용) <select id="sideSel"></select></span></div><div id="pair"><div id="mainBox"><table id="main"></table></div><div id="gutter" title="끌어서 폭 조절"></div><div id="sidePane"><div id="sideBox"><table id="side"></table></div></div></div><div id="moveLog"></div>
 <details id="memos" open></details>
 <div id="tip" class="hide"></div>
 <div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="carShift"><option value="0">전체 이동 없음</option><option value="4">전체 2대(4명) 아래로</option><option value="2">전체 1대(2명) 아래로</option><option value="-4">전체 2대(4명) 위로</option><option value="-2">전체 1대(2명) 위로</option></select> <button id="nextMonth">다음 달 만들기</button></div>
@@ -2393,7 +2393,7 @@ function 높이맞춤(){
   const box=$('mainBox'); if($('viewMain').classList.contains('hide')) return;
   const 위=box.getBoundingClientRect().top+window.scrollY, 아래=$('tabs').offsetHeight+54;
   const 높이=Math.max(220, window.innerHeight-위-아래); box.style.setProperty('max-height', 높이+'px','important');
-  $('sideBox').style.maxHeight=(높이-$('sideHead').offsetHeight)+'px';
+  $('sideBox').style.maxHeight=높이+'px';
 }
 function 접기(켬){
   document.body.classList.toggle('slim',켬);
@@ -2426,12 +2426,12 @@ try{ 틀=JSON.parse(값읽기('bus-freeze')); }catch(x){}
 const 좁은화면=()=>window.matchMedia('(max-width:700px)').matches;
 
 const 원그리기=메인그리기;
-메인그리기=function(){ 옆그리기(); 원그리기(); 틀적용(); 여유맞춤(); 날짜맞춤($('mainBox'),$('sideBox')); 십자칠하기(); };
+메인그리기=function(){ 옆그리기(); 원그리기(); 틀적용(); 여유맞춤(); 날짜맞춤($('mainBox'),$('sideBox')); };
 
 // 오른쪽 칸: 고른 노선을 왼쪽과 같은 모양으로 그린 뒤, 고칠 수 없는 그림으로 옮깁니다
 function 옆그리기(){
   const 보임=옆켬&&!!DB&&!좁은화면();
-  $('pair').classList.toggle('two',보임);
+  $('pair').classList.toggle('two',보임); $('sideHead').hidden=!보임;
   $('sideBtn').textContent=보임?'◫ 옆 노선 닫기':'◫ 옆에 노선 보기';
   if(!보임){ $('side').innerHTML=''; return; }
   const 목록=Object.keys(책들).filter(k=>책들[k]!==DB);
@@ -2549,30 +2549,6 @@ $('gutter').onpointerdown=ev=>{
 };
 window.addEventListener('resize',()=>{ if(DB) 다시그리기(); });
 
-// ── 마우스가 있는 세로줄(오전 또는 오후)을 머리글부터 맨 아래까지 연한 노랑으로 ──
-let 십자={}, 칠한칸=[];
-function 십자칠하기(){
-  칠한칸.forEach(c=>c.classList.remove('십자')); 칠한칸=[];
-  const t=십자.표&&$(십자.표); if(!t||!t.tHead?.rows[2]) return;
-  const 앞=[...t.tHead.rows[0].cells].filter(c=>c.rowSpan===3).length;   // 날짜 앞의 칸 수
-  const j=십자.j, k=j>>1;
-  칠한칸=[t.tHead.rows[0].cells[앞+k], t.tHead.rows[1].cells[k], t.tHead.rows[2].cells[j],
-    ...[...t.tBodies[0].rows].filter(r=>!r.classList.contains('sup')).map(r=>r.cells[앞+j])].filter(Boolean);
-  칠한칸.forEach(c=>c.classList.add('십자'));
-}
-['main','side'].forEach(id=>{
-  const t=$(id);
-  t.addEventListener('pointerover',ev=>{
-    const c=ev.target.closest('td,th'); if(!c||!t.tHead) return;
-    const 앞=[...t.tHead.rows[0].cells].filter(x=>x.rowSpan===3).length, 줄=c.parentElement;
-    let j=null;
-    if(줄.parentElement.tagName==='TBODY'){ if(!줄.classList.contains('sup')&&c.cellIndex>=앞) j=c.cellIndex-앞; }
-    else if(줄.sectionRowIndex===2) j=c.cellIndex;
-    if(십자.표===id&&십자.j===j) return;                     // 같은 세로줄이면 아무것도 안 함(부담 없음)
-    십자=j===null?{}:{표:id,j}; 십자칠하기();
-  });
-  t.addEventListener('pointerleave',()=>{ 십자={}; 십자칠하기(); });
-});
 메인그리기();
 </script>
 </body>
