@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261226-47)</title>
+<title>노선 배차 (20261226-49)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -200,7 +200,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261226-47</small></h1>
+<h1>노선 배차 <small>버전 20261226-49</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -225,7 +225,7 @@ body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
 <details id="memos" open></details>
 <div id="tip" class="hide"></div>
 <div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="carShift"><option value="0">전체 이동 없음</option><option value="4">전체 2대(4명) 아래로</option><option value="2">전체 1대(2명) 아래로</option><option value="-4">전체 2대(4명) 위로</option><option value="-2">전체 1대(2명) 위로</option></select> <button id="nextMonth">다음 달 만들기</button></div>
-<p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 뺄 기사는 이름을 위의 <b>대기 명단</b>으로 끌어 놓으세요(자리는 노란 <b>빈자리</b>로 남습니다). 대기 명단의 이름을 빈자리로 끌어 넣고, 새 기사는 빈자리를 눌러 이름을 치세요. 이름을 <b>다른 차의 줄 아무 곳</b>에 놓으면 [함께 넣기 / 맞바꾸기]를 고를 수 있습니다. 빈자리 줄을 없애려면 오른쪽 클릭. <b>근무 칸</b>은 마우스로 끌면 여러 칸이 골라지고, 고른 칸을 다시 끌면 옮겨집니다(<b>Ctrl</b>을 누른 채 놓으면 복사). Ctrl+C · Ctrl+X · Ctrl+V 도 됩니다. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 차량·기사·지난달 근무가 옮겨 가고, 휴무와 이번 달 근무는 그 줄에 남습니다. 기사가 옮겨 간 자리의 휴무가 그 기사의 휴무가 됩니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 Shift를 누른 채 오른쪽 클릭하면 칠하기/지우기). 날짜 칸을 <b>오른쪽 클릭</b>하면 메모를 씁니다. 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
+<p>칸을 누르면 고칠 수 있습니다(휴무·차량·기사명·만근 포함). 뺄 기사는 이름을 위의 <b>대기 명단</b>으로 끌어 놓으세요(자리는 노란 <b>빈자리</b>로 남습니다). 대기 명단의 이름을 빈자리로 끌어 넣고, 새 기사는 빈자리를 눌러 이름을 치세요. 이름을 <b>다른 차의 줄 아무 곳</b>에 놓으면 [함께 넣기 / 맞바꾸기]를 고를 수 있습니다. 빈자리 줄을 없애려면 오른쪽 클릭. <b>근무 칸</b>은 마우스로 끌면 여러 칸이 골라지고, 고른 칸을 다시 끌면 옮겨집니다(<b>Ctrl</b>을 누른 채 놓으면 복사). Ctrl+C · Ctrl+X · Ctrl+V 도 됩니다. 마우스로 <b>기사명</b>을 끌어 다른 기사명에 놓으면 두 사람 자리를 맞바꾸고, <b>차량</b> 칸을 끌어 놓으면 차량·기사·지난달 근무가 옮겨 가고, 휴무와 이번 달 근무는 그 줄에 남습니다. 기사가 옮겨 간 자리의 휴무가 그 기사의 휴무가 됩니다. <b>기사명을 더블클릭</b>하면 차량번호를 넣어 그 차의 빈자리로 옮깁니다. 기사명을 마우스 오른쪽 단추로 누르면 지원 기사로 옮깁니다. 하늘색 = 휴무란에 적힌 요일(칸을 Shift를 누른 채 오른쪽 클릭하면 칠하기/지우기). 날짜 칸을 <b>오른쪽 클릭</b>하면 메모를 씁니다. 빨간 칸 = 7일 이상 연속 근무. 회색 = 지난달. 지원 기사 칸의 흐린 글씨 전/후 = 원래 노선에서 오전/오후 근무.</p></div>
 <div id="viewDay" class="hide">
  <div class="bar">
   <label>날짜 <input type="date" id="date"></label>
@@ -678,18 +678,22 @@ function 자리빼기(p){
 }
 // 기사가 자리에 들어가면 그 자리의 휴무일이 그 기사의 휴무일이 됩니다. (이번 달만, 지난달은 그대로)
 //  ① 휴무 요일 칸은 비웁니다  ② 근무하는 날은 자리에 적힌 것을 그대로 둡니다
-//  ③ 근무하는 날인데 빈칸이면 짝(같은 차의 다른 한 명)과 반대로 채웁니다. 짝을 알 수 없으면 빈칸으로 두고 알려 줍니다
+//  ③ 근무하는 날인데 빈칸이면 짝과 반대로 채웁니다. 차에 3명 이상이면 그날 승무정지(승)·연차처럼
+//     근무하지 않는 사람은 빼고, 실제 근무하는 사람의 반대로 넣습니다. 알 수 없으면 빈칸으로 두고 알려 줍니다
 function 휴무맞춤(p){
   if(!p.이름||지원인가(DB,p)||!/^[일월화수목금토]{2}$/.test(String(p.휴무))) return [];
   const 차있음=p.차&&p.차!=='미지정';
   const 같은차=차있음?DB.기사.filter(q=>q!==p&&q.차===p.차&&!지원인가(DB,q)):[];
-  const 짝=같은차.length===1&&같은차[0].휴무===p.휴무?같은차[0]:null;
+  const 같은휴무=같은차.filter(q=>q.휴무===p.휴무);
+  // 다른 사람이 1명이면 그 자리(빈자리 포함), 2명 이상이면 이름이 있는 사람만 살펴봅니다
+  const 후보=같은차.length===1?같은휴무:같은휴무.filter(q=>q.이름);
   const 바뀐날=[]; let 못채움=0;
   DB.날들.filter(x=>!x.지난달).forEach(x=>{ const d=x.날;
     const 전=(p.근무[d]||['','']).map(v=>String(v??'')), 새=전.slice();
     [0,1].forEach(i=>{ if(휴무일(p,d,i)) 새[i]=''; });
     if(!휴무일(p,d,0)&&!휴무일(p,d,1)&&!새.join('').trim()){
-      const 상대=짝?.근무[d]||['',''], 전반=근무인가(상대[0]), 후반=근무인가(상대[1]);
+      // 그날 실제로 오전·오후 근무하는 사람만 짝으로 봅니다
+      const 전반=후보.some(q=>근무인가(q.근무[d]?.[0])), 후반=후보.some(q=>근무인가(q.근무[d]?.[1]));
       if(전반&&!후반) 새[1]='P'; else if(후반&&!전반) 새[0]='A'; else 못채움++;
     }
     p.근무[d]=새;
@@ -1675,6 +1679,22 @@ function 줄옮기기(a,b){
   보관(); 다시그리기();
   알림([m.이름+' 기사를 옮겼습니다. 자리가 바뀐 사람: '+[...이름들].join(', ')+' (잘못했으면 ↶ 되돌리기)',...말].join('\n'));
 }
+// 기사 이름을 더블클릭 → 옮길 차량번호를 넣으면 그 차의 '빈자리'로 갑니다 (근무는 그 자리의 것을 따릅니다)
+function 차번호로옮기기(a){
+  const p=DB.기사[a]; if(!p?.이름) return;
+  const 입력=prompt(p.이름+' 기사를 옮길 차량번호를 넣으세요. (그 차의 빈자리로 갑니다)',''); 
+  const 차=(입력||'').trim(); if(!차) return;                       // 취소하거나 비우면 그대로
+  if(!DB.기사.some(q=>q.차===차)) return 알림('⚠ '+차+' 차가 이 시트에 없습니다. 옮기지 않았습니다.');
+  const 빈=DB.기사.map((q,k)=>[q,k]).filter(([q])=>!q.이름&&q.차===차&&!지원인가(DB,q));
+  if(!빈.length) return 알림('⚠ '+차+' 차에는 빈자리가 없습니다. 옮기지 않았습니다.');
+  if(빈.length===1) return 사람옮기기(a,빈[0][1]);
+  고르기창(차+' 차의 어느 빈자리로 갈까요?',빈.map(([q,k],n)=>[(n+1)+'번 빈자리 (휴무 '+(q.휴무||'없음')+')',()=>사람옮기기(a,k)]));
+}
+$('main').addEventListener('dblclick',ev=>{
+  const td=ev.target.closest('td[data-f="이름"]'); if(!td||!DB) return;
+  const n=Number(td.dataset.n); if(!DB.기사[n]?.이름) return;          // 빈자리는 눌러서 이름을 칩니다
+  조용히닫기(); 차번호로옮기기(n);
+});
 // 사람만 맞바꾸거나(차량·휴무·근무는 자리에 남음) 빈자리로 옮깁니다
 function 사람옮기기(a,b,물음없이){
   const p=DB.기사[a], q=DB.기사[b];
