@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261227-57)</title>
+<title>노선 배차 (20261227-58)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -270,7 +270,7 @@ input.고름::selection{background:transparent}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261227-57</small></h1>
+<h1>노선 배차 <small>버전 20261227-58</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -1622,7 +1622,7 @@ function 칸열기(t){
   입력.addEventListener('compositionstart',()=>입력.oninput());           // 한글은 조합을 시작할 때부터
   입력.onmousedown=ev=>{ if(편집?.입력===입력&&편집.꼴!=='고침') ev.preventDefault(); };
   입력.onclick=()=>{ if(입력.inputMode==='none') 고침열기(); };          // 폰: 한 번 더 누르면 입력
-  입력.onblur=()=>{ if(편집?.입력===입력) setTimeout(()=>{ if(편집?.입력===입력) 칸닫기(true); },0); };
+  입력.onblur=()=>{ if(편집?.입력===입력) setTimeout(()=>{ if(편집?.입력===입력&&document.activeElement!==입력) 칸닫기(true); },0); };
 }
 // 고른 칸을 '글자 고치기'로 바꿉니다 (두 번 누르기, F2)
 function 고침열기(){
@@ -1631,6 +1631,18 @@ function 고침열기(){
   입.focus(); 입.setSelectionRange(입.value.length,입.value.length);
 }
 $('main').addEventListener('dblclick',ev=>{ const t=ev.target.closest('td'); if(t&&편집?.td===t&&t.dataset.f!=='이름') 고침열기(); });
+/* ── 폰: 이미 선택된 칸을 손가락으로 다시 누르면 자판을 띄웁니다 ── */
+let 다시누른칸=null;
+// 손가락이 닿는 순간: 지금 선택돼 있는 칸을 또 눌렀는지 기억해 둡니다
+$('main').addEventListener('pointerdown',ev=>{
+  const t=ev.target.closest('td');
+  다시누른칸=(ev.pointerType==='touch'&&t&&편집&&편집.td===t)?칸주소(t):null;
+},true);
+// 손가락을 뗀 뒤: 칸이 다시 그려졌어도 같은 자리면 '고치기'로 바꿉니다
+$('main').addEventListener('click',()=>{
+  if(다시누른칸&&편집&&칸주소(편집.td)===다시누른칸&&편집.입력.inputMode==='none') 고침열기();
+  다시누른칸=null;
+});
 // 고치던 칸을 닫습니다. 저장=false 면 고치기 전으로 (Esc)
 function 칸닫기(저장){
   if(!편집) return;
