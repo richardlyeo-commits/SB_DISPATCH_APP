@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261227-59)</title>
+<title>노선 배차 (20261227-60)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -18,58 +18,58 @@ table{border-collapse:collapse}
 td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap}
 /* 메인시트: 위 머리글과 왼쪽 이름 칸이 고정됩니다 */
 #mainBox{overflow:auto;max-height:78vh;border:1px solid #888}
-:is(#main,#side){border-collapse:separate;border-spacing:0}
-:is(#main,#side) td,:is(#main,#side) th{border-width:0 1px 1px 0;background:#fff;min-width:30px;height:22px}
-:is(#main,#side) thead th{position:sticky;top:0;background:#eef;z-index:2}
-:is(#main,#side) thead tr:nth-child(2) th{top:24px}
-:is(#main,#side) thead tr:nth-child(3) th{top:48px}
-:is(#main,#side) .f1,:is(#main,#side) .f2,:is(#main,#side) .f3{position:sticky;z-index:1}
-:is(#main,#side) .f1{left:0;min-width:36px}:is(#main,#side) .f2{left:var(--f2,45px);min-width:46px}:is(#main,#side) .f3{left:var(--f3,100px);min-width:70px}
-:is(#main,#side) thead .f1,:is(#main,#side) thead .f2,:is(#main,#side) thead .f3{z-index:3}
-:is(#main,#side) td.d{cursor:pointer}
-:is(#main,#side) tr.car td{border-bottom:2px solid #222}   /* 차량별 구분선 */
-:is(#main,#side) td.vac{background:#fff3b0;color:#a60;font-size:11px}   /* 빈자리 */
+:is(#main,#side,#dside){border-collapse:separate;border-spacing:0}
+:is(#main,#side,#dside) td,:is(#main,#side,#dside) th{border-width:0 1px 1px 0;background:#fff;min-width:30px;height:22px}
+:is(#main,#side,#dside) thead th{position:sticky;top:0;background:#eef;z-index:2}
+:is(#main,#side,#dside) thead tr:nth-child(2) th{top:24px}
+:is(#main,#side,#dside) thead tr:nth-child(3) th{top:48px}
+:is(#main,#side,#dside) .f1,:is(#main,#side,#dside) .f2,:is(#main,#side,#dside) .f3{position:sticky;z-index:1}
+:is(#main,#side,#dside) .f1{left:0;min-width:36px}:is(#main,#side,#dside) .f2{left:var(--f2,45px);min-width:46px}:is(#main,#side,#dside) .f3{left:var(--f3,100px);min-width:70px}
+:is(#main,#side,#dside) thead .f1,:is(#main,#side,#dside) thead .f2,:is(#main,#side,#dside) thead .f3{z-index:3}
+:is(#main,#side,#dside) td.d{cursor:pointer}
+:is(#main,#side,#dside) tr.car td{border-bottom:2px solid #222}   /* 차량별 구분선 */
+:is(#main,#side,#dside) td.vac{background:#fff3b0;color:#a60;font-size:11px}   /* 빈자리 */
 #wait{display:flex;flex-wrap:wrap;gap:4px;align-items:center;border:2px dashed #c80;background:#fffbea;padding:4px 6px;margin:2px 0;min-height:24px;font-size:13px}
 #wait .chip{display:inline-flex;gap:3px;align-items:center;border:1px solid #999;border-radius:12px;background:#fff;padding:2px 6px;cursor:grab}
 #wait .chip b{font-weight:600}
 #wait .chip button,#wait .chip select{font-size:12px;padding:0 4px}
 #wait .sent{background:#eee;color:#555;cursor:default}
-:is(#main,#side) td.d{user-select:none}
-:is(#main,#side) tr.dropRow td{background:#ffe566 !important}          /* 끌어 온 이름이 놓일 줄 */
+:is(#main,#side,#dside) td.d{user-select:none}
+:is(#main,#side,#dside) tr.dropRow td{background:#ffe566 !important}          /* 끌어 온 이름이 놓일 줄 */
 #pick{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;display:flex;align-items:center;justify-content:center}
 #pick[hidden]{display:none}
 #pick div{background:#fff;border-radius:12px;padding:16px;width:min(360px,92vw);display:flex;flex-direction:column;gap:10px}
 #pick b{font-size:17px;text-align:center}
 #pick button{font-size:18px;padding:14px}
 #pick button.main{background:#217346;color:#fff;border:0;border-radius:6px}
-:is(#main,#side) td.d,:is(#main,#side) thead tr:nth-child(3) th{width:21px;min-width:21px;padding:0}                /* 날짜 칸 너비를 일정하게 */
-:is(#main,#side) td.d span{display:block;width:21px;overflow:hidden;white-space:nowrap;margin:0 auto}
-:is(#main,#side) td.d span.l4{font-size:8px;letter-spacing:-.4px}                                        /* 긴 글은 작게 */
-:is(#main,#side) td.d span.l5{font-size:7px;letter-spacing:-.6px}
-:is(#main,#side) td.d.sel{box-shadow:inset 0 0 0 100px rgba(33,115,70,.20), inset 0 0 0 1px #217346}   /* 고른 칸 */
-:is(#main,#side) td.d.dest{box-shadow:inset 0 0 0 2px #06c}                                            /* 놓일 자리 */
+:is(#main,#side,#dside) td.d,:is(#main,#side,#dside) thead tr:nth-child(3) th{width:21px;min-width:21px;padding:0}                /* 날짜 칸 너비를 일정하게 */
+:is(#main,#side,#dside) td.d span{display:block;width:21px;overflow:hidden;white-space:nowrap;margin:0 auto}
+:is(#main,#side,#dside) td.d span.l4{font-size:8px;letter-spacing:-.4px}                                        /* 긴 글은 작게 */
+:is(#main,#side,#dside) td.d span.l5{font-size:7px;letter-spacing:-.6px}
+:is(#main,#side,#dside) td.d.sel{box-shadow:inset 0 0 0 100px rgba(33,115,70,.20), inset 0 0 0 1px #217346}   /* 고른 칸 */
+:is(#main,#side,#dside) td.d.dest{box-shadow:inset 0 0 0 2px #06c}                                            /* 놓일 자리 */
 #selbar{position:fixed;right:8px;bottom:52px;z-index:20;display:flex;gap:4px;align-items:center;background:#fff;border:1px solid #217346;border-radius:8px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:13px}
 #selbar[hidden]{display:none}
 @media print{#selbar{display:none}}
 /* ▼ 메인시트 날짜 칸 폭 조절: min-width 숫자가 작을수록 좁아집니다 */
-:is(#main,#side) td.d{min-width:18px;padding:0 1px;font-size:11px}
+:is(#main,#side,#dside) td.d{min-width:18px;padding:0 1px;font-size:11px}
 /* ▼ 날짜 위의 요일·날짜·인원수 줄도 같이 좁게 */
-:is(#main,#side) thead tr:nth-child(3) th{min-width:18px;padding:0 1px;font-size:11px}
-:is(#main,#side) thead tr:nth-child(-n+2) th[colspan]{padding:0 1px;font-size:12px}
+:is(#main,#side,#dside) thead tr:nth-child(3) th{min-width:18px;padding:0 1px;font-size:11px}
+:is(#main,#side,#dside) thead tr:nth-child(-n+2) th[colspan]{padding:0 1px;font-size:12px}
 /* ▼ 지원 기사: 원래 노선의 오전(전)·오후(후) 흐린 글씨, 휴무 칸의 노선 이름 */
-:is(#main,#side) td.d[data-h]:empty::after{content:attr(data-h);color:#999;font-size:10px}
-:is(#main,#side) td small{display:block;color:#666;font-size:10px;line-height:1}
+:is(#main,#side,#dside) td.d[data-h]:empty::after{content:attr(data-h);color:#999;font-size:10px}
+:is(#main,#side,#dside) td small{display:block;color:#666;font-size:10px;line-height:1}
 /* ▼ 오후→오전, 같은 날 오전+오후 근무: 주황색 테두리 */
-:is(#main,#side) td.warn{box-shadow:inset 0 0 0 2px #f08c00}
+:is(#main,#side,#dside) td.warn{box-shadow:inset 0 0 0 2px #f08c00}
 /* ▼ 같은 날짜의 오전·오후 사이 세로줄 없애기 (이 두 줄을 지우면 줄이 다시 생깁니다) */
-:is(#main,#side) td.d[data-i="0"]{border-right-width:0}                /* 기사 칸: 오전 칸의 오른쪽 줄 */
-:is(#main,#side) thead tr:nth-child(3) th:nth-child(odd){border-right-width:0}   /* 인원수 칸 */
-:is(#main,#side) .sat{color:#0b51c1}:is(#main,#side) .sun{color:#c00}
-:is(#main,#side) td.prev{background:#eee}
-:is(#main,#side) td.d[data-i="0"]{color:#f30}                 /* 오전 칸 글자(A, ㄱ, 연, 휴 …)는 엑셀처럼 빨강 */
-:is(#main,#side) tr.sup th{background:#fff2b8;text-align:left}
-:is(#main,#side) td.off{background:#dcecf0}
-:is(#main,#side) td.over{background:#ff9d9d}
+:is(#main,#side,#dside) td.d[data-i="0"]{border-right-width:0}                /* 기사 칸: 오전 칸의 오른쪽 줄 */
+:is(#main,#side,#dside) thead tr:nth-child(3) th:nth-child(odd){border-right-width:0}   /* 인원수 칸 */
+:is(#main,#side,#dside) .sat{color:#0b51c1}:is(#main,#side,#dside) .sun{color:#c00}
+:is(#main,#side,#dside) td.prev{background:#eee}
+:is(#main,#side,#dside) td.d[data-i="0"]{color:#f30}                 /* 오전 칸 글자(A, ㄱ, 연, 휴 …)는 엑셀처럼 빨강 */
+:is(#main,#side,#dside) tr.sup th{background:#fff2b8;text-align:left}
+:is(#main,#side,#dside) td.off{background:#dcecf0}
+:is(#main,#side,#dside) td.over{background:#ff9d9d}
 /* 배차일보: 지금 쓰는 엑셀 양식(5번)을 그대로 옮긴 것. --행 = 한 줄 높이 */
 #sheet{width:710px;--행:25px;color:#000;font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:14.7px}
 #sheet table{table-layout:fixed;border-collapse:collapse;margin:0}
@@ -109,7 +109,7 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 /* ▼ 성명 칸: 목록의 긴 설명 때문에 칸 밖으로 밀리지 않게 폭을 칸에 맞춥니다(width:100%) */
 #sheet select{width:100%;border:0;padding:0;background:transparent;text-align:center;text-align-last:center;appearance:none;font:inherit;color:inherit}
 #sheet input{border:0;width:100%;text-align:center;padding:0;font:inherit;background:transparent}
-:is(#main,#side) td[data-f]{cursor:pointer}
+:is(#main,#side,#dside) td[data-f]{cursor:pointer}
 body{padding-bottom:56px}
 #tabs{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;background:#e8e8e8;border-top:1px solid #999;padding:0 6px 4px}
 #tabs button{white-space:nowrap;border:1px solid #999;border-top:0;background:#ddd;border-radius:0 0 6px 6px;margin-right:2px;cursor:pointer}
@@ -129,14 +129,14 @@ body{padding-bottom:64px}
 }
 /* ── 엑셀처럼: 고르고 있는 칸은 초록 테두리 (화면에서만, 인쇄에는 안 나옴) ── */
 @media screen{
-  #sheet td:focus-within, #meal td:focus-within, :is(#main,#side) td.편집{outline:2px solid #107c41;outline-offset:-2px}
-  #sheet td input:focus, #sheet td select:focus, #meal td input:focus, :is(#main,#side) td input{outline:none}
-  #sheet td input, #meal td input, :is(#main,#side) td input{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M8.5 2.5h3v6h6v3h-6v6h-3v-6h-6v-3h6z' fill='white' stroke='black' stroke-width='1'/%3E%3C/svg%3E") 10 10, cell}
+  #sheet td:focus-within, #meal td:focus-within, :is(#main,#side,#dside) td.편집{outline:2px solid #107c41;outline-offset:-2px}
+  #sheet td input:focus, #sheet td select:focus, #meal td input:focus, :is(#main,#side,#dside) td input{outline:none}
+  #sheet td input, #meal td input, :is(#main,#side,#dside) td input{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M8.5 2.5h3v6h6v3h-6v6h-3v-6h-6v-3h6z' fill='white' stroke='black' stroke-width='1'/%3E%3C/svg%3E") 10 10, cell}
 }
-:is(#main,#side) td[draggable=true] input{pointer-events:none}   /* 기사명·차량은 선택한 채로도 끌어 옮기기 */
-:is(#main,#side) td input{width:100%;min-width:0;border:0;padding:0;margin:0;background:transparent;text-align:center;font:inherit;color:inherit}
-:is(#main,#side) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
-:is(#main,#side) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
+:is(#main,#side,#dside) td[draggable=true] input{pointer-events:none}   /* 기사명·차량은 선택한 채로도 끌어 옮기기 */
+:is(#main,#side,#dside) td input{width:100%;min-width:0;border:0;padding:0;margin:0;background:transparent;text-align:center;font:inherit;color:inherit}
+:is(#main,#side,#dside) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
+:is(#main,#side,#dside) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
 #moveLog table{border-collapse:collapse} #moveLog th,#moveLog td{border:1px solid #888;padding:2px 8px;text-align:center}
 #moveLog tr.sum td{font-weight:bold;background:#eee}
 #pick>div{max-height:80vh;overflow:auto}
@@ -165,22 +165,22 @@ body{padding-bottom:64px}
 #meal input{width:100%;border:0;background:transparent;text-align:center;font:inherit;padding:0;color:inherit}
 @media print{ #meal{width:720px;margin:0 auto} #meal table{margin:0} #meal .pg+.pg{break-before:page} }
 /* 메모가 있는 칸: 오른쪽 위 빨간 세모 */
-:is(#main,#side) td.memo{background-image:linear-gradient(225deg,#e00 7px,transparent 7px)!important}
+:is(#main,#side,#dside) td.memo{background-image:linear-gradient(225deg,#e00 7px,transparent 7px)!important}
 #memos{font-size:13px;margin:4px 0}
 #tip{position:fixed;z-index:999;max-width:300px;background:#fffbe0;border:2px solid #e00;border-radius:6px;padding:8px 10px;font-size:14px;white-space:pre-wrap;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 #tip.hide{display:none}
 #tip button{margin:8px 6px 0 0}
 #memos div{white-space:pre-wrap;padding:2px 0;border-bottom:1px solid #ddd}
 #tip textarea{display:block;width:260px;height:90px;margin-top:6px;font:inherit}
-:is(#main,#side) td[draggable=true]{cursor:grab}      /* 끌 수 있는 칸은 손 모양 */
-:is(#main,#side) td[data-f="이름"][draggable=true]{cursor:grab}   /* 기사명: 손 모양 */
-:is(#main,#side) td[data-f="차"]{cursor:move}                     /* 차량: 네 방향 화살표 */
-:is(#main,#side) td.d, :is(#main,#side) td.d input{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M8.5 2.5h3v6h6v3h-6v6h-3v-6h-6v-3h6z' fill='white' stroke='black' stroke-width='1'/%3E%3C/svg%3E") 10 10, cell}              /* 근무 칸: 엑셀의 흰 십자 */
+:is(#main,#side,#dside) td[draggable=true]{cursor:grab}      /* 끌 수 있는 칸은 손 모양 */
+:is(#main,#side,#dside) td[data-f="이름"][draggable=true]{cursor:grab}   /* 기사명: 손 모양 */
+:is(#main,#side,#dside) td[data-f="차"]{cursor:move}                     /* 차량: 네 방향 화살표 */
+:is(#main,#side,#dside) td.d, :is(#main,#side,#dside) td.d input{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M8.5 2.5h3v6h6v3h-6v6h-3v-6h-6v-3h6z' fill='white' stroke='black' stroke-width='1'/%3E%3C/svg%3E") 10 10, cell}              /* 근무 칸: 엑셀의 흰 십자 */
 /* 메인시트 때문에 바뀐 줄: 노란색(화면에만) */
 tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
 @media print{ tr.chg td, tr.chg input, tr.chg select{background:transparent} }
-:is(#main,#side) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
-:is(#main,#side) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
+:is(#main,#side,#dside) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
+:is(#main,#side,#dside) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
 #moveLog table{border-collapse:collapse} #moveLog th,#moveLog td{border:1px solid #888;padding:2px 8px;text-align:center}
 #moveLog tr.sum td{font-weight:bold;background:#eee}
 #pick>div{max-height:80vh;overflow:auto}
@@ -190,8 +190,8 @@ tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
 @media screen and (max-width:700px){
  body{margin:6px}
  #mainBox{max-height:62vh!important}
- :is(#main,#side) .f1,:is(#main,#side) .f2{position:static}          /* 휴무·차량 칸은 같이 밀려 나가고 */
- :is(#main,#side) .f3{left:0;min-width:56px}              /* 기사명만 왼쪽에 남습니다 */
+ :is(#main,#side,#dside) .f1,:is(#main,#side,#dside) .f2{position:static}          /* 휴무·차량 칸은 같이 밀려 나가고 */
+ :is(#main,#side,#dside) .f3{left:0;min-width:56px}              /* 기사명만 왼쪽에 남습니다 */
  #sheet{width:100%;overflow-x:auto}            /* 일보는 옆으로 밀어서 봅니다 */
  #sheet table.list{width:710px}#sheet table.top{width:680px}
  #tabs{flex-wrap:nowrap;z-index:10}            /* 날짜 탭은 한 줄, 옆으로 밀기 */
@@ -199,8 +199,8 @@ tr.chg td, tr.chg input, tr.chg select{background:#fff3a0}
  button,select,input{padding:7px 9px}
 }
 #cloudState{font-size:12px;color:#666}
-:is(#main,#side) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
-:is(#main,#side) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
+:is(#main,#side,#dside) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
+:is(#main,#side,#dside) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
 #moveLog table{border-collapse:collapse} #moveLog th,#moveLog td{border:1px solid #888;padding:2px 8px;text-align:center}
 #moveLog tr.sum td{font-weight:bold;background:#eee}
 #pick>div{max-height:80vh;overflow:auto}
@@ -216,20 +216,20 @@ body.slim #head label, body.slim #backup, body.slim #keySet, body.slim #cloudSta
 body.slim #head button{padding:2px 7px;font-size:12px}
 body.slim #viewMain .bar{margin:4px 0}
 body.slim #viewMain .bar button{padding:2px 7px;font-size:12px}
-:is(#main,#side) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
-:is(#main,#side) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
+:is(#main,#side,#dside) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
+:is(#main,#side,#dside) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
 #moveLog table{border-collapse:collapse} #moveLog th,#moveLog td{border:1px solid #888;padding:2px 8px;text-align:center}
 #moveLog tr.sum td{font-weight:bold;background:#eee}
 #pick>div{max-height:80vh;overflow:auto}
 /* 마우스는 화살표(뾰족한 끝이 눌리는 점), 올라간 줄의 차량·기사 이름을 노랗게 */
-:is(#main,#side) td[draggable=true], :is(#main,#side) td[data-f="이름"][draggable=true], :is(#main,#side) td[data-f="차"]{cursor:default}
-@media (hover:hover){ :is(#main,#side) tbody tr:hover td.f1, :is(#main,#side) tbody tr:hover td.f2, :is(#main,#side) tbody tr:hover td.f3{background:#ffe066} }
+:is(#main,#side,#dside) td[draggable=true], :is(#main,#side,#dside) td[data-f="이름"][draggable=true], :is(#main,#side,#dside) td[data-f="차"]{cursor:default}
+@media (hover:hover){ :is(#main,#side,#dside) tbody tr:hover td.f1, :is(#main,#side,#dside) tbody tr:hover td.f2, :is(#main,#side,#dside) tbody tr:hover td.f3{background:#ffe066} }
 /* 선택만 한 칸: 커서와 파란 글자 표시를 숨깁니다 */
 input.고름{caret-color:transparent}
 input.고름::selection{background:transparent}
 /* 계약대수 */
-:is(#main,#side) thead th.less{background:#ffc9c9;color:#900} :is(#main,#side) thead th.more{background:#cfe0ff}
-:is(#main,#side) thead th[data-day]{cursor:pointer} :is(#main,#side) thead th.holi{color:#d00}
+:is(#main,#side,#dside) thead th.less{background:#ffc9c9;color:#900} :is(#main,#side,#dside) thead th.more{background:#cfe0ff}
+:is(#main,#side,#dside) thead th[data-day]{cursor:pointer} :is(#main,#side,#dside) thead th.holi{color:#d00}
 #deal{font-size:13px;margin:2px 0} #deal details{display:inline-block;vertical-align:top;max-height:30vh;overflow:auto} #deal .bad{color:#b00}
 @media print{ #deal{display:none} }
 
@@ -241,7 +241,7 @@ input.고름::selection{background:transparent}
 #msg summary,#deal summary{cursor:pointer}
 
 /* 마우스가 가리키는 칸 하나만: 원래 색이 비치는 연한 노랑(화면에서만) */
-@media screen and (hover:hover){ :is(#main,#side) td:hover, :is(#main,#side) th:hover{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))!important} }
+@media screen and (hover:hover){ :is(#main,#side,#dside) td:hover, :is(#main,#side,#dside) th:hover{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))!important} }
 /* 좌우 두 노선 */
 #pair{display:flex;align-items:flex-start;gap:0}
 #pair>#mainBox{flex:1 1 auto;min-width:0}
@@ -257,12 +257,29 @@ input.고름::selection{background:transparent}
 .viewbar{position:relative;min-height:28px} #sideHead{position:absolute;top:0;margin-left:0!important;white-space:nowrap}
 #syncLabel{font-size:12px;margin-left:8px}
 /* 마우스가 가리키는 칸 위의 요일·날짜·근무인원 (화면에서만) */
-@media screen{ :is(#main,#side) thead th.hdr{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))!important} }
+@media screen{ :is(#main,#side,#dside) thead th.hdr{background-image:linear-gradient(rgba(255,214,0,.45),rgba(255,214,0,.45))!important} }
 .viewbar{margin:2px 0} .viewbar button{font-size:12px;padding:2px 8px}
 @media screen and (max-width:700px){ #sideBtn,#freezeBtn,#unfreezeBtn{display:none} }
 </style>
-<style id="page">@page{size:A4;margin:19mm 4mm 6mm}:is(#main,#side) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
-:is(#main,#side) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
+<style>
+/* 배차일보 화면: 왼쪽 일보 + 오른쪽 보기 전용 시트 */
+#daypair{display:flex;gap:10px;align-items:flex-start}
+#dayMain{flex:0 0 auto;max-width:100%}
+#daySide{display:none;flex:1 1 0;min-width:300px;position:sticky;top:0}
+#daySide.show{display:block}
+#daySide .bar{background:#fff3cd;padding:2px 6px;margin:0 0 4px;font-size:12px}
+#dayBox{overflow:auto;max-height:82vh;border:1px solid #888}
+table.ro{font-size:12px;margin:0 0 8px} table.ro caption{font-weight:bold;text-align:left;padding:3px}
+table.ro td,table.ro th{padding:1px 4px}
+/* 운행 차 고르기 */
+#carPick:not(:empty){border:2px solid #1f4e8c;background:#f5f8ff;padding:8px;margin:0 0 8px;width:600px;max-width:100%}
+#carPick input[type=checkbox]{width:18px;height:18px}
+#carPick .rest{color:#999}
+@media print{ #daypair{display:block} #daySide,#carPick{display:none!important} }
+@media screen and (max-width:700px){ #daypair{display:block} #daySide,#dsBtn{display:none!important} }
+</style>
+<style id="page">@page{size:A4;margin:19mm 4mm 6mm}:is(#main,#side,#dside) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
+:is(#main,#side,#dside) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
 #moveLog table{border-collapse:collapse} #moveLog th,#moveLog td{border:1px solid #888;padding:2px 8px;text-align:center}
 #moveLog tr.sum td{font-weight:bold;background:#eee}
 #pick>div{max-height:80vh;overflow:auto}
@@ -270,7 +287,7 @@ input.고름::selection{background:transparent}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261227-59</small></h1>
+<h1>노선 배차 <small>버전 20261227-60</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -291,7 +308,7 @@ input.고름::selection{background:transparent}
 <div class="bar" id="routes"></div>
 </div>
 <div id="msg"></div>
-<div id="pick" hidden></div><div id="viewMain"><div id="selbar" hidden><span id="selInfo"></span><button data-s="copy">복사</button><button data-s="cut">잘라내기</button><button data-s="paste">붙여넣기</button><button data-s="del">지우기</button><button data-s="off">✕</button></div><div id="wait" hidden></div><div id="deal"></div><div class="bar viewbar"><button id="sideBtn">◫ 옆에 노선 보기</button> <button id="freezeBtn" title="칸을 하나 고른 뒤 누르면 그 위쪽 줄과 왼쪽 칸이 고정됩니다">틀 고정</button> <button id="unfreezeBtn">고정 해제</button> <label id="syncLabel" hidden><input type="checkbox" id="sync"> 날짜 같이 넘기기</label><span id="sideHead" hidden>오른쪽(보기 전용) <select id="sideSel"></select> <button id="sideClose">◫ 옆 노선 닫기</button></span></div><div id="pair"><div id="mainBox"><table id="main"></table></div><div id="gutter" title="끌어서 폭 조절"></div><div id="sidePane"><div id="sideBox"><table id="side"></table></div></div></div><div id="moveLog"></div>
+<div id="pick" hidden></div><div id="viewMain"><div id="selbar" hidden><span id="selInfo"></span><button data-s="copy">복사</button><button data-s="cut">잘라내기</button><button data-s="paste">붙여넣기</button><button data-s="del">지우기</button><button data-s="off">✕</button></div><div id="wait" hidden></div><div id="deal"></div><div class="bar viewbar"><button id="sideBtn">◫ 옆에 시트 보기</button> <button id="freezeBtn" title="칸을 하나 고른 뒤 누르면 그 위쪽 줄과 왼쪽 칸이 고정됩니다">틀 고정</button> <button id="unfreezeBtn">고정 해제</button> <label id="syncLabel" hidden><input type="checkbox" id="sync"> 날짜 같이 넘기기</label><span id="sideHead" hidden>오른쪽(보기 전용) <select id="sideSel" title="노선"></select> <select id="sideSheet" title="시트"></select> <button id="sideClose">◫ 닫기</button></span></div><div id="pair"><div id="mainBox"><table id="main"></table></div><div id="gutter" title="끌어서 폭 조절"></div><div id="sidePane"><div id="sideBox"><table id="side"></table><div id="sideDay"></div></div></div></div><div id="moveLog"></div>
 <details id="memos" open></details>
 <div id="tip" class="hide"></div>
 <div class="bar"><span>이 노선 기사는 <select id="lastSel"></select> 까지</span> <button id="lastGo">적용</button> <button id="addMan">＋ 기사 추가</button> <button id="check">⚠ 근무 점검</button> <select id="carShift"><option value="0">전체 이동 없음</option><option value="4">전체 2대(4명) 아래로</option><option value="2">전체 1대(2명) 아래로</option><option value="-4">전체 2대(4명) 위로</option><option value="-2">전체 1대(2명) 위로</option></select> <button id="nextMonth">다음 달 만들기</button></div>
@@ -301,6 +318,8 @@ input.고름::selection{background:transparent}
   <label>날짜 <input type="date" id="date"></label>
   <select id="type"><option>평일</option><option>토요일</option><option>공휴일</option></select>
   <button id="make">② 일보 만들기</button>
+  <button id="pickBtn" title="순번대로 후보 차량을 보고 운행할 차를 고릅니다">운행 차 고르기</button>
+  <button id="dsBtn">◫ 옆에 시트 보기</button>
   <select id="step"><option value="1">1칸</option><option value="2">2칸</option><option value="3">3칸</option><option value="4">4칸</option></select>
   <button id="up">③ 순번 올리기</button>
   <button id="save">④ 저장</button>
@@ -308,8 +327,18 @@ input.고름::selection{background:transparent}
   <button id="dayDel" style="margin-left:24px;color:#b00">이 일보 삭제</button>
   <label>위 여백 <input type="number" id="gap" min="10" max="50" value="19" style="width:60px">mm</label>
  </div>
- <div class="bar noprint" id="split"></div>
- <div id="sheet"></div>
+ <div id="daypair">
+  <div id="dayMain">
+   <div id="carPick" class="noprint"></div>
+   <div class="bar noprint" id="split"></div>
+   <div id="sheet"></div>
+  </div>
+  <!-- 일보를 만들며 다른 시트를 보는 오른쪽 창 (보기 전용) -->
+  <div id="daySide" class="noprint">
+   <div class="bar">오른쪽(보기 전용) <select id="dsSel" title="노선"></select> <select id="dsSheet" title="시트"></select> <button id="dsClose">◫ 닫기</button></div>
+   <div id="dayBox"><table id="dside"></table><div id="dsDay"></div></div>
+  </div>
+ </div>
 </div>
 
 <!-- 엑셀처럼 화면 아래에 붙는 시트 탭 -->
@@ -666,20 +695,59 @@ function 배정(DB, 날, i, 차순서){
   return {줄, 남음:근무자.filter(p=>!쓴.has(p.이름)).map(p=>p.이름)};
 }
 
-// 일보 한 장을 새로 만듭니다 (차 순서·시간은 바탕날 것을 그대로)
-function 일보만들기(DB, 날, 종류){
+/* ── 순번: 메인시트의 차량 순서(위→아래)를 토·일·공휴일 구분 없이 하루에 한 칸씩 돌립니다 ── */
+// 메인시트에 적힌 이 노선의 차량을 위에서부터 한 번씩만 모읍니다 (지원 가능 기사 줄은 제외)
+function 차순서(DB){
+  const 순=[];
+  DB.기사.forEach(p=>{ const c=String(p.차??'').trim(); if(/^\d+$/.test(c)&&!지원인가(DB,p)&&!순.includes(c)) 순.push(c); });
+  return 순;
+}
+// 이 날짜에 맨 위에 올 차를 정합니다. 앞선 일보 중 기준이 될 수 있는 날을 찾아 지난 날수만큼 돌립니다
+//  · 기준: 순번을 적어 둔 일보, 또는 모든 차가 다 나간 일보(평일)
+//  · 쉬는 차는 그날만 건너뛰고 순번 자리는 그대로입니다
+function 순번시작(DB, 날){
+  const 순=차순서(DB), n=순.length; if(!n) return null;
+  const 모음=일보모음(DB);
+  for(const d of Object.keys(모음).filter(d=>d<날).sort().reverse()){
+    const x=모음[d]; let 첫=x.순번시작;
+    if(!순.includes(첫)){
+      const 차=x.오전.map(r=>String(r.차).trim());
+      if(차.length!==n||new Set(차).size!==n||!차.every(c=>순.includes(c))) continue;   // 대수가 준 날은 기준이 못 됩니다
+      첫=차[0];
+    }
+    const 칸=Math.round((new Date(날)-new Date(d))/86400000);        // 기준일부터 지난 날수
+    const i=(순.indexOf(첫)+칸)%n;
+    return {첫:순[i], 기준:d, 칸, 차례:순.slice(i).concat(순.slice(0,i))};
+  }
+  return null;
+}
+// 이 날짜·종류의 시간표(바탕 일보)를 고릅니다
+function 시간바탕(DB, 날, 종류){
+  const 모음=일보모음(DB), 같은=바탕날(DB,날,종류);
+  return {바탕:같은||Object.keys(모음).filter(d=>d<날).sort().pop(), 다른종류:!같은};
+}
+
+// 일보 한 장을 새로 만듭니다 (시간은 바탕날 것, 차 순서는 순번대로. 고른 = 운행할 차량 목록)
+function 일보만들기(DB, 날, 종류, 고른){
   const 없음=없는전달일보(DB,날,종류);
   if(없음) throw new Error('⚠ 전달 '+Number(없음.slice(5,7))+'월 '+Number(없음.slice(8))+'일 일보가 아직 없습니다. 전달 노선에서 먼저 만들고 ④ 저장한 뒤 다시 누르세요.');
   const 모음=일보모음(DB);
-  let 바탕=바탕날(DB,날,종류);
-  const 다른종류=!바탕;
-  if(다른종류) 바탕=Object.keys(모음).filter(d=>d<날).sort().pop();
+  const {바탕,다른종류}=시간바탕(DB,날,종류);
   if(!바탕) throw new Error('이 날짜보다 앞선 일보가 하나도 없습니다.');
   const B=회차맞춤(structuredClone(모음[바탕])), 결과={종류,바탕,예비:B.예비,회차:B.회차,남음:[]};
   if(다른종류) 결과.남음.push('주의: 이전 '+종류+' 일보가 없어 '+바탕+' 것을 바탕으로 했습니다. 차량 대수와 시간을 꼭 확인하세요.');
+  const 순=순번시작(DB,날);
+  if(순) 결과.순번시작=순.첫;
+  else 결과.남음.push('주의: 순번 기준이 될 일보가 없어 바탕 일보의 차 순서를 그대로 썼습니다.');
   ['오전','오후'].forEach((반,i)=>{
-    const r=배정(DB,날,i,B[반].map(x=>x.차));
-    결과[반]=r.줄.map((x,k)=>({...x,시간:B[반][k].시간.slice(),비고:DB.기사.find(p=>p.이름===x.이름)?.근무[날][i]==='0.5'?'1회차만':''}));
+    // 차 순서: 순번이 있으면 순번대로(고른 차만), 없으면 바탕 일보 그대로
+    const 차들=순?순.차례.filter(c=>!고른||고른.includes(c)):B[반].map(x=>x.차);
+    const r=배정(DB,날,i,차들);
+    const 줄수=Math.max(차들.length,B[반].length);          // 시간 칸이 남으면 빈 줄로 남겨 시간을 지우지 않습니다
+    결과[반]=Array.from({length:줄수},(_,k)=>{
+      const x=r.줄[k]||{차:'',이름:''}, 틀=B[반][k]||B[반][0];
+      return {...x, 시간:B[반][k]?틀.시간.slice():틀.시간.map(()=>''), 비고:DB.기사.find(p=>p.이름===x.이름)?.근무[날][i]==='0.5'?'1회차만':''};
+    });
     // 빈 차가 있으면 부를 수 있는 지원 기사를 알려 줍니다
     const 빈=r.줄.filter(x=>!x.이름).map(x=>x.차);
     const 후보=DB.기사.filter(p=>p.이름&&지원인가(DB,p)&&!근무인가(p.근무[날][i])).map(p=>{const t=지원설명(DB,p,날); return t?`${p.이름}(${t})`:p.이름;});
@@ -1094,6 +1162,7 @@ function 휴차목록(날){
   return [...new Set(기준.오전.map(x=>String(x.차).trim()))].filter(c=>c&&!오늘차.has(c)&&!예비차.includes(c));
 }
 function 일보그리기(){
+  if(typeof 일보옆그리기==='function'&&!$('viewDay').classList.contains('hide')) try{ 일보옆그리기(); }catch(x){ console.error(x); }
   나눠그리기();
   if(!지금){ $('sheet').innerHTML=''; return; }
   const 날=$('date').value, d=new Date(날);
@@ -1260,10 +1329,10 @@ function 일보열기(){
   const 날=$('date').value;
   if(안저장 && 날===연날) return 일보그리기();
   if(안저장 && !confirm('저장하지 않은 일보('+연날+')가 있습니다. 버릴까요?')){ $('date').value=연날; return; }
-  안저장=false; 연날=날; $('step').value='1';
+  안저장=false; 연날=날; $('step').value='1'; $('carPick').innerHTML='';
   지금 = DB?.일보[날] ? structuredClone(회차맞춤(DB.일보[날])) : null;
   if(지금) $('type').value=지금.종류;
-  else $('type').value={0:'공휴일',6:'토요일'}[new Date(날).getUTCDay()]||'평일';
+  else $('type').value=DB&&날?['평일','토요일','공휴일'][날종류(날)]:'평일';   // 메인시트 공휴일 표시 → 법정공휴일 → 요일
   알림(!DB?'먼저 엑셀을 불러오세요.':지금?'저장되어 있는 일보입니다.':'아직 없는 날짜입니다. ② 일보 만들기를 누르세요.');
   일보그리기();
 }
@@ -2100,11 +2169,14 @@ function 날짜묻기(말){
 const 계약기본={'1-1':[12,10,9], '5':[12,10,9], '5-2':[10,9,8], '87':[7,6,5]};   // [평일, 토요일, 일요일·공휴일]
 const 고정휴일=['01-01','03-01','05-05','06-06','08-15','10-03','10-09','12-25'];
 const 계약=()=>DB.계약||계약기본[책노선(DB)]||null;
+// 해마다 날짜가 바뀌는 공휴일(설·추석·대체공휴일 등). 2027년 월력요항 기준. 2028년부터는 여기에 더 적어야 합니다
+const 그해휴일=['2027-02-06','2027-02-07','2027-02-08','2027-02-09','2027-05-01','2027-05-03','2027-05-13','2027-07-17','2027-07-19',
+  '2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-04','2027-10-11','2027-12-27'];
 function 날종류(d){
   const 요=new Date(d).getUTCDay(), 요일값=요===0?2:요===6?1:0;
   if(DB.휴일?.[d]!==undefined) return DB.휴일[d]?2:요일값;                 // 날짜를 눌러 정한 것이 먼저
   const t=DB.일보[d]?.종류; if(t) return t==='공휴일'?2:t==='토요일'?1:0;
-  return 고정휴일.includes(d.slice(5))?2:요일값;
+  return 고정휴일.includes(d.slice(5))||그해휴일.includes(d)?2:요일값;
 }
 const 근무수=(d,i)=>DB.기사.filter(p=>p.이름&&근무인가(p.근무[d]?.[i])).length;
 function 계약그리기(){
@@ -2367,15 +2439,53 @@ $('undo').onclick=()=>{
 };
 
 $('date').onchange=()=>{일보열기();탭그리기();};
-$('make').onclick=()=>{
+// ② 일보 만들기: 다니는 차 대수가 시간표와 다르면 먼저 차를 고릅니다
+function 새일보(고른){
+  const 날=$('date').value;
+  try{ const 새것=일보만들기(DB,날,$('type').value,고른); 기억(); 지금=새것; 안저장=true; 연날=날; $('carPick').innerHTML=''; 일보그리기();
+       const 순=순번시작(DB,날);
+       알림([`시간표: ${지금.바탕} (${지금.종류})`+(순?` · 순번: ${순.기준}에서 ${순.칸}칸 (맨 위 ${순.첫})`:'')+'. 확인 후 ④ 저장하세요.',...지금.남음].join('\n')); }
+  catch(x){ 알림(x.message); }
+}
+function 만들기(고르기){
   if(!DB) return 알림('먼저 엑셀을 불러오세요.');
   const 날=$('date').value;
   if(!DB.날들.some(x=>x.날===날)) return 알림('메인시트에 없는 날짜입니다.');
   if(DB.일보[날] && !confirm('이미 있는 일보를 다시 만들까요? (저장을 눌러야 바뀝니다)')) return;
-  try{ const 새것=일보만들기(DB,날,$('type').value); 기억(); 지금=새것; 안저장=true; 연날=날; 일보그리기();
-       알림([`바탕: ${지금.바탕} (${지금.종류}). 순번을 올린 뒤 저장하세요.`,...지금.남음].join('\n')); }
-  catch(x){ 알림(x.message); }
-};
+  const 순=순번시작(DB,날), {바탕}=시간바탕(DB,날,$('type').value);
+  if(순&&바탕&&!없는전달일보(DB,날,$('type').value)){
+    const B=일보모음(DB)[바탕], 시간수=Math.max(B.오전.length,B.오후.length);
+    if(고르기||순.차례.length!==시간수) return 차고르기(순,시간수);
+  }
+  새일보();
+}
+$('make').onclick=()=>만들기(false);
+$('pickBtn').onclick=()=>만들기(true);
+// 순번대로 후보 차량과 그날 고정 기사를 보여 주고, 운행할 차에 표시합니다
+function 차고르기(순, 시간수){
+  const 날=$('date').value;
+  const 기사글=(차,i)=>DB.기사.filter(p=>p.이름&&!지원인가(DB,p)&&String(p.차).trim()===차&&!(p.나감&&날>=p.나감))
+    .map(p=>{ const v=String(p.근무[날]?.[i]??'').trim(); return 근무인가(v)?e(p.이름):`<span class="rest">${e(p.이름)}(${e(v||'휴')})</span>`; }).join(', ');
+  // 지금 보고 있는 일보가 있으면 그 차들을, 모두 다니는 날이면 전체를 미리 표시합니다
+  const 있던=지금?new Set(지금.오전.map(x=>String(x.차).trim())):null;
+  const 표시=c=>있던?있던.has(c):순.차례.length<=시간수;
+  const 스페어=i=>DB.기사.filter(p=>p.이름&&!지원인가(DB,p)&&!/^\d+$/.test(String(p.차).trim())&&근무인가(p.근무[날]?.[i])).map(p=>e(p.이름)).join(', ')||'없음';
+  $('carPick').innerHTML=`<b>운행할 차를 고르세요</b> (순번 ${e(순.기준)}에서 ${순.칸}칸)
+    <table><tr><th>운행</th><th>순번</th><th>차량</th><th>오전 고정기사</th><th>오후 고정기사</th></tr>`
+    +순.차례.map((c,k)=>`<tr><td><input type="checkbox" data-car="${c}" ${표시(c)?'checked':''}></td><td>${k+1}</td><td>${c}</td><td>${기사글(c,0)}</td><td>${기사글(c,1)}</td></tr>`).join('')
+    +`</table><div>대기 기사 — 오전: ${스페어(0)} / 오후: ${스페어(1)}</div>
+    <div class="bar"><span id="pickCount"></span> <button id="pickOk">이 차들로 만들기</button> <button id="pickNo">취소</button></div>`;
+  const 고른=()=>[...$('carPick').querySelectorAll('[data-car]:checked')].map(x=>x.dataset.car);
+  const 세기=()=>$('pickCount').textContent=`고른 차 ${고른().length}대 / 시간표 ${시간수}대`;
+  $('carPick').onchange=세기; 세기();
+  $('pickNo').onclick=()=>$('carPick').innerHTML='';
+  $('pickOk').onclick=()=>{
+    const 차=고른();
+    if(!차.length) return 알림('⚠ 운행할 차를 하나 이상 고르세요.');
+    if(차.length!==시간수&&!confirm(`고른 차는 ${차.length}대, 시간표는 ${시간수}대입니다. 그대로 만들까요?\n(남는 줄은 비워 둡니다)`)) return;
+    새일보(차);
+  };
+}
 // 순번 올리기: 고른 칸 수만큼 차량과 기사가 함께 위로, 운행시간은 그 자리에 그대로
 $('up').onclick=()=>{
   if(!지금) return;
@@ -2386,6 +2496,9 @@ $('up').onclick=()=>{
     for(let n=0;n<Number($('step').value);n++) 사람.push(사람.shift());
     지금[반].forEach((x,k)=>Object.assign(x,사람[k]));
   });
+  // 손으로 더 올렸으면 다음 날 순번도 거기서 이어 갑니다
+  const 순=차순서(DB), i=순.indexOf(지금.순번시작);
+  if(i>=0) 지금.순번시작=순[(i+Number($('step').value))%순.length];
   일보그리기();
 };
 // 손으로 고친 것 반영 (차량, 이름, 시간, 특이사항, 예비차량)
@@ -2395,8 +2508,45 @@ $('sheet').onchange=ev=>{
   const v=ev.target.value.trim();
   if(f==='예비') 지금.예비=v;
   else if(/^\d$/.test(f)) 지금[b][k].시간[f]=v;
+  else if(f==='차'){ 지금[b][k].차=v; 차이름(b,Number(k)); }
   else 지금[b][k][f]=v;
 };
+// 일보에서 차량 번호를 바꾸면, 그 차의 고정 기사(그날 그 시간 근무자)를 이름 칸에 넣습니다. 시간은 그대로입니다
+function 차이름(반,k){
+  const 날=$('date').value, i=반==='오전'?0:1, 줄=지금[반], x=줄[k], 차=String(x.차).trim();
+  if(!DB.날들.some(d=>d.날===날)) return;
+  const 옛=x.이름, 말=[], 바뀐=new Set([k]);
+  const 후보=!차?[]:DB.기사.filter(p=>p.이름&&String(p.차??'').trim()===차&&근무인가(p.근무[날]?.[i])&&!(p.나감&&날>=p.나감))
+    .sort((a,b)=>지원인가(DB,a)-지원인가(DB,b));
+  const 다른줄=n=>줄.findIndex((r,j)=>j!==k&&r.이름===n);
+  const 새=후보.find(p=>다른줄(p.이름)<0)||후보[0];
+  if(새){
+    const j=다른줄(새.이름);
+    if(j>=0){ 줄[j].이름=''; if(줄[j].비고==='1회차만') 줄[j].비고=''; 바뀐.add(j); 말.push(`${j+1}번 줄에 있던 ${새.이름}을(를) ${k+1}번 줄로 옮겼습니다`); }
+  }
+  x.이름=새?새.이름:'';
+  if(x.비고==='1회차만') x.비고='';
+  if(새&&String(새.근무[날][i]).trim()==='0.5'&&!x.비고) x.비고='1회차만';
+  if(차&&!새) 말.push(`${차} 차에 ${반} 근무하는 고정 기사가 없어 이름을 비웠습니다`);
+  if(옛&&!줄.some(r=>r.이름===옛)) 말.push(`남는 근무자: ${옛}`);
+  if(후보.length>1) 말.push(`${차} 차 ${반} 근무자가 ${후보.length}명입니다: ${후보.map(p=>p.이름).join(', ')}`);
+  const 같은=줄.map((r,j)=>j!==k&&차&&String(r.차).trim()===차?j+1:0).filter(Boolean);
+  if(같은.length) 말.push(`${차} 차가 ${같은.join(', ')}번 줄에도 있습니다`);
+  // 화면의 이름·특이사항 칸만 바꿉니다 (누르던 칸이 풀리지 않게 전체를 다시 그리지 않음)
+  바뀐.forEach(j=>{
+    const 칸=f=>$('sheet').querySelector(`[data-b="${반}"][data-k="${j}"][data-f="${f}"]`);
+    if(칸('이름')) 칸('이름').value=줄[j].이름; if(칸('비고')) 칸('비고').value=비고글(줄[j].비고);
+  });
+  휴차갱신(); 나눠그리기();
+  if(말.length) 알림('⚠ '+말.join('\n⚠ '));
+}
+// 예비차량 줄의 빨간 쉬는 차 번호를 다시 적습니다
+function 휴차갱신(){
+  const 휴차=휴차목록($('date').value), 칸=$('sheet').querySelector('td.spare div');
+  if(!칸){ if(휴차.length) 일보그리기(); return; }
+  칸.querySelector('b.rest')?.remove();
+  if(휴차.length){ const b=document.createElement('b'); b.className='rest'; b.textContent=(지금.예비?'/':'')+휴차.join('/'); 칸.appendChild(b); }
+}
 // 일보의 줄 추가 / 삭제
 $('sheet').onclick=ev=>{
   const {add,del,b}=ev.target.dataset;
@@ -2577,20 +2727,17 @@ const 좁은화면=()=>window.matchMedia('(max-width:700px)').matches;
 const 원그리기=메인그리기;
 메인그리기=function(){ 옆그리기(); 원그리기(); 틀적용(); 머리놓기(); 여유맞춤(); 날짜맞춤($('mainBox'),$('sideBox')); };
 
-// 오른쪽 칸: 고른 노선을 왼쪽과 같은 모양으로 그린 뒤, 고칠 수 없는 그림으로 옮깁니다
-function 옆그리기(){
-  const 보임=옆켬&&!!DB&&!좁은화면();
-  $('pair').classList.toggle('two',보임); $('sideHead').hidden=!보임;
-  $('sideBtn').hidden=보임; $('syncLabel').hidden=!보임;   // 열려 있으면 '닫기'는 오른쪽에 있습니다
-  if(!보임){ $('side').innerHTML=''; return; }
-  const 목록=Object.keys(책들).filter(k=>책들[k]!==DB);
-  if(!목록.includes(옆노선)) 옆노선=목록.find(k=>책달(책들[k])===책달(DB))||목록[0]||'';
-  $('sideSel').innerHTML=목록.map(k=>`<option${k===옆노선?' selected':''}>${e(k)}</option>`).join('');
-  if(!옆노선){ $('side').innerHTML='<tr><td>다른 노선이 없습니다.</td></tr>'; return; }
-  const 원=DB, 원고른=고른; DB=책들[옆노선]; 고른=null;
+// 오른쪽 창에 고를 수 있는 시트: 메인시트 + 저장한 일보 날짜(새 것부터)
+let 옆시트=값읽기('bus-side-sheet')||'메인';
+const 시트목록=B=>['메인',...Object.keys(일보모음(B)).sort().reverse()];
+const 시트이름=d=>d==='메인'?'메인시트':`일보 ${Number(d.slice(5,7))}/${Number(d.slice(8))}(${요일[new Date(d).getUTCDay()]})`;
+const 시트칸=(B,고른)=>시트목록(B).map(d=>`<option value="${d}"${d===고른?' selected':''}>${시트이름(d)}</option>`).join('');
+// 고른 노선의 메인시트를 왼쪽과 같은 모양으로 그린 뒤, 고칠 수 없는 그림으로 옮깁니다
+function 메인보기(t,B){
+  const 원=DB, 원고른=고른; DB=B; 고른=null;
   let 그림='';
   try{ 원그리기(); 그림=$('main').innerHTML; } finally{ DB=원; 고른=원고른; }
-  const t=$('side'); t.innerHTML=그림;
+  t.innerHTML=그림;
   // 폭을 아끼려고 휴무·만근·근무 칸은 뺍니다
   const 머리=t.querySelector('thead tr');
   [머리.children[4],머리.children[3],머리.children[0]].forEach(c=>c.remove());
@@ -2600,8 +2747,67 @@ function 옆그리기(){
   });
   t.querySelectorAll('[data-day]').forEach(h=>{ h.dataset.sd=h.dataset.day; h.removeAttribute('data-day'); h.removeAttribute('title'); });
   t.querySelectorAll('td').forEach(c=>['data-n','data-d','data-f','draggable'].forEach(a=>c.removeAttribute(a)));
+}
+// 저장한 일보 하루치를 읽기 전용 표로 만듭니다
+function 일보보기(B,날){
+  const 일보=일보모음(B)[날]; if(!일보) return '<p>저장한 일보가 없습니다.</p>';
+  const x=회차맞춤(structuredClone(일보));
+  const 표=반=>{
+    const 수=Math.max(1,...x[반].map(r=>r.시간.length));
+    return `<table class="ro"><caption>${e(B.시트명.split('_')[0])} ${시트이름(날).slice(3)} ${e(x.종류||'')} · ${반}</caption>
+      <tr><th>NO</th><th>차량</th><th>성명</th>${Array.from({length:수},(_,j)=>`<th>${j+1}</th>`).join('')}<th>특이사항</th></tr>`
+      +x[반].map((r,k)=>`<tr><td>${k+1}</td><td>${e(r.차)}</td><td>${e(r.이름)}</td>${Array.from({length:수},(_,j)=>`<td>${e(r.시간[j]??'')}</td>`).join('')}<td>${e(비고글(r.비고))}</td></tr>`).join('')+'</table>';
+  };
+  return 표('오전')+표('오후')+(x.예비?`<div>예비: ${e(x.예비)}</div>`:'');
+}
+// 메인시트 화면의 오른쪽 칸
+function 옆그리기(){
+  const 보임=옆켬&&!!DB&&!좁은화면();
+  $('pair').classList.toggle('two',보임); $('sideHead').hidden=!보임;
+  $('sideBtn').hidden=보임; $('syncLabel').hidden=!보임||옆시트!=='메인';   // 열려 있으면 '닫기'는 오른쪽에 있습니다
+  if(!보임){ $('side').innerHTML=''; $('sideDay').innerHTML=''; return; }
+  const 목록=Object.keys(책들);
+  if(!목록.includes(옆노선)) 옆노선=목록.find(k=>책들[k]!==DB&&책달(책들[k])===책달(DB))||목록.find(k=>책들[k]!==DB)||목록[0]||'';
+  if(!옆노선){ $('side').innerHTML=''; return; }
+  const B=책들[옆노선]===DB||옆노선===DB.시트명?DB:책들[옆노선];
+  if(!시트목록(B).includes(옆시트)) 옆시트='메인';
+  $('sideSel').innerHTML=목록.map(k=>`<option${k===옆노선?' selected':''}>${e(k)}</option>`).join('');
+  $('sideSheet').innerHTML=시트칸(B,옆시트);
+  $('syncLabel').hidden=옆시트!=='메인';
+  if(옆시트!=='메인'){ $('side').innerHTML=''; $('sideDay').innerHTML=일보보기(B,옆시트); return; }
+  $('sideDay').innerHTML='';
+  const t=$('side'); 메인보기(t,B);
   requestAnimationFrame(()=>{ t.style.setProperty('--f3',(t.querySelector('thead .f2')?.getBoundingClientRect().width||50)+'px'); 여유맞춤(); 날짜맞춤($('mainBox'),$('sideBox')); });
 }
+// 배차일보 화면의 오른쪽 칸
+let 일보옆켬=값읽기('bus-ds')==='1', 일보옆노선='', 일보옆시트='';
+function 일보옆그리기(){
+  const 보임=일보옆켬&&!!DB&&!좁은화면();
+  $('daySide').classList.toggle('show',보임); $('dsBtn').hidden=보임;
+  if(!보임){ $('dside').innerHTML=''; $('dsDay').innerHTML=''; return; }
+  const 목록=Object.keys(책들);
+  if(!목록.includes(일보옆노선)) 일보옆노선=DB.시트명;
+  const B=일보옆노선===DB.시트명?DB:책들[일보옆노선];
+  // 처음에는 보고 있는 날짜의 바로 앞 일보를 보여 줍니다
+  if(!시트목록(B).includes(일보옆시트)) 일보옆시트=Object.keys(일보모음(B)).filter(d=>d<$('date').value).sort().pop()||'메인';
+  $('dsSel').innerHTML=목록.map(k=>`<option${k===일보옆노선?' selected':''}>${e(k)}</option>`).join('');
+  $('dsSheet').innerHTML=시트칸(B,일보옆시트);
+  if(일보옆시트!=='메인'){ $('dside').innerHTML=''; $('dsDay').innerHTML=일보보기(B,일보옆시트); return; }
+  $('dsDay').innerHTML='';
+  const t=$('dside'), 위=$('dayBox').scrollTop, 옆=$('dayBox').scrollLeft;
+  메인보기(t,B); 원그리기();                     // 빌려 쓴 왼쪽 메인시트를 원래 노선으로 되돌립니다
+  t.style.setProperty('--f3',(t.querySelector('thead .f2')?.getBoundingClientRect().width||50)+'px');
+  $('dayBox').scrollTop=위; $('dayBox').scrollLeft=옆;
+}
+$('dsBtn').onclick=()=>{
+  if(!DB) return 알림('먼저 엑셀을 불러오세요.');
+  if(좁은화면()) return 알림('⚠ 화면이 좁아 좌우로 나눌 수 없습니다.');
+  일보옆켬=true; 쓰기('bus-ds','1'); 일보옆그리기();
+};
+$('dsClose').onclick=()=>{ 일보옆켬=false; 쓰기('bus-ds','0'); 일보옆그리기(); };
+$('dsSel').onchange=ev=>{ 일보옆노선=ev.target.value; 일보옆시트=''; $('dayBox').scrollTop=0; 일보옆그리기(); };
+$('dsSheet').onchange=ev=>{ 일보옆시트=ev.target.value; $('dayBox').scrollTop=0; 일보옆그리기(); };
+$('sideSheet').onchange=ev=>{ 옆시트=ev.target.value; 쓰기('bus-side-sheet',옆시트); $('sideBox').scrollTop=0; 다시그리기(); };
 
 // 양쪽이 같은 날짜부터 보이도록 옆으로 넘긴 위치를 맞춥니다
 function 고정폭(box){   // 왼쪽에 고정되어 늘 보이는 칸의 폭
@@ -2712,7 +2918,9 @@ $('sideBtn').onclick=()=>{
   옆켬=!옆켬; 쓰기('bus-side',옆켬?'1':'0'); 다시그리기(); 높이맞춤();
 };
 $('sideClose').onclick=()=>$('sideBtn').onclick();
-$('sideSel').onchange=ev=>{ 옆노선=ev.target.value; 쓰기('bus-side-book',옆노선); $('sideBox').scrollTop=0; 다시그리기(); };
+$('sideSel').onchange=ev=>{ 옆노선=ev.target.value; 쓰기('bus-side-book',옆노선);
+  if(DB&&옆노선===DB.시트명) 옆시트=Object.keys(일보모음(DB)).sort().pop()||'메인';   // 같은 노선이면 일보부터 보여 줍니다
+  $('sideBox').scrollTop=0; 다시그리기(); };
 const 폭정하기=p=>{ p=Math.min(75,Math.max(30,p)); $('pair').style.setProperty('--left',p+'%'); 쓰기('bus-side-width',p); };
 if(Number(값읽기('bus-side-width'))) 폭정하기(Number(값읽기('bus-side-width')));
 $('gutter').onpointerdown=ev=>{
