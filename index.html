@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261227-60)</title>
+<title>노선 배차 (20261227-61)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -252,7 +252,8 @@ input.고름::selection{background:transparent}
 #sideHead{font-size:12px;background:#fff3cd;padding:2px 6px;margin-left:10px} #sideHead select{font-size:12px;padding:0 4px}
 #sideBox{overflow:auto;border:1px solid #888}
 #side{border-collapse:separate;border-spacing:0}
-#side td{cursor:default} #side .f2{left:0!important} #side .f3{left:var(--f3,50px)!important}
+/* 오른쪽 창(메인시트 화면 #side, 일보 화면 #dside)은 휴무 칸이 없으므로 차량 칸을 맨 왼쪽에 붙입니다 */
+:is(#side,#dside) td{cursor:default} :is(#side,#dside) .f2{left:0!important} :is(#side,#dside) .f3{left:var(--f3,50px)!important}
 /* 오른쪽 노선 선택칸·닫기 단추: 같은 높이에서 오른쪽 표 바로 위에 놓습니다 */
 .viewbar{position:relative;min-height:28px} #sideHead{position:absolute;top:0;margin-left:0!important;white-space:nowrap}
 #syncLabel{font-size:12px;margin-left:8px}
@@ -265,6 +266,10 @@ input.고름::selection{background:transparent}
 /* 배차일보 화면: 왼쪽 일보 + 오른쪽 보기 전용 시트 */
 #daypair{display:flex;gap:10px;align-items:flex-start}
 #dayMain{flex:0 0 auto;max-width:100%}
+/* 가운데 선: 옆 창이 열렸을 때만 보입니다. 마우스로 끌면 좌우 폭이 바뀝니다 */
+#dayGutter{display:none}
+#daypair.two>#dayGutter{display:block;flex:0 0 8px;align-self:stretch;background:#bbb;cursor:col-resize;touch-action:none}
+#daypair.two>#dayMain{flex:0 0 var(--day,auto);max-width:calc(100% - 328px);overflow-x:auto;padding-right:3px}
 #daySide{display:none;flex:1 1 0;min-width:300px;position:sticky;top:0}
 #daySide.show{display:block}
 #daySide .bar{background:#fff3cd;padding:2px 6px;margin:0 0 4px;font-size:12px}
@@ -275,8 +280,8 @@ table.ro td,table.ro th{padding:1px 4px}
 #carPick:not(:empty){border:2px solid #1f4e8c;background:#f5f8ff;padding:8px;margin:0 0 8px;width:600px;max-width:100%}
 #carPick input[type=checkbox]{width:18px;height:18px}
 #carPick .rest{color:#999}
-@media print{ #daypair{display:block} #daySide,#carPick{display:none!important} }
-@media screen and (max-width:700px){ #daypair{display:block} #daySide,#dsBtn{display:none!important} }
+@media print{ #daypair{display:block} #daySide,#dayGutter,#carPick{display:none!important} #daypair.two>#dayMain{max-width:none;overflow:visible} }
+@media screen and (max-width:700px){ #daypair{display:block} #daySide,#dayGutter,#dsBtn{display:none!important} #daypair.two>#dayMain{max-width:100%} }
 </style>
 <style id="page">@page{size:A4;margin:19mm 4mm 6mm}:is(#main,#side,#dside) td.from{opacity:.5}                              /* 다른 차에서 일한 지난 기록 */
 :is(#main,#side,#dside) td.moved{border-left:3px solid #000 !important}   /* 옮긴 날 */
@@ -287,7 +292,7 @@ table.ro td,table.ro th{padding:1px 4px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261227-60</small></h1>
+<h1>노선 배차 <small>버전 20261227-61</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -334,6 +339,7 @@ table.ro td,table.ro th{padding:1px 4px}
    <div id="sheet"></div>
   </div>
   <!-- 일보를 만들며 다른 시트를 보는 오른쪽 창 (보기 전용) -->
+  <div id="dayGutter" title="끌어서 폭 조절 (두 번 누르면 처음 폭)"></div>
   <div id="daySide" class="noprint">
    <div class="bar">오른쪽(보기 전용) <select id="dsSel" title="노선"></select> <select id="dsSheet" title="시트"></select> <button id="dsClose">◫ 닫기</button></div>
    <div id="dayBox"><table id="dside"></table><div id="dsDay"></div></div>
@@ -2783,7 +2789,7 @@ function 옆그리기(){
 let 일보옆켬=값읽기('bus-ds')==='1', 일보옆노선='', 일보옆시트='';
 function 일보옆그리기(){
   const 보임=일보옆켬&&!!DB&&!좁은화면();
-  $('daySide').classList.toggle('show',보임); $('dsBtn').hidden=보임;
+  $('daySide').classList.toggle('show',보임); $('daypair').classList.toggle('two',보임); $('dsBtn').hidden=보임;
   if(!보임){ $('dside').innerHTML=''; $('dsDay').innerHTML=''; return; }
   const 목록=Object.keys(책들);
   if(!목록.includes(일보옆노선)) 일보옆노선=DB.시트명;
@@ -2804,6 +2810,16 @@ $('dsBtn').onclick=()=>{
   if(좁은화면()) return 알림('⚠ 화면이 좁아 좌우로 나눌 수 없습니다.');
   일보옆켬=true; 쓰기('bus-ds','1'); 일보옆그리기();
 };
+// 일보 화면 가운데 선: 끌어서 왼쪽(일보) 폭을 정하고, 이 PC에 기억합니다
+const 일보폭=px=>{ px=Math.round(Math.max(360,px)); $('daypair').style.setProperty('--day',px+'px'); 쓰기('bus-day-width',px); };
+if(Number(값읽기('bus-day-width'))) 일보폭(Number(값읽기('bus-day-width')));
+$('dayGutter').onpointerdown=ev=>{
+  ev.preventDefault(); const g=$('dayGutter'); g.setPointerCapture(ev.pointerId);
+  g.onpointermove=m=>{ const r=$('daypair').getBoundingClientRect(); 일보폭(Math.min(m.clientX-r.left-4, r.width-328)); };
+  g.onpointerup=g.onpointercancel=()=>{ g.onpointermove=null; };
+};
+// 두 번 누르면 처음 폭으로 되돌립니다
+$('dayGutter').ondblclick=()=>{ $('daypair').style.removeProperty('--day'); 쓰기('bus-day-width',''); };
 $('dsClose').onclick=()=>{ 일보옆켬=false; 쓰기('bus-ds','0'); 일보옆그리기(); };
 $('dsSel').onchange=ev=>{ 일보옆노선=ev.target.value; 일보옆시트=''; $('dayBox').scrollTop=0; 일보옆그리기(); };
 $('dsSheet').onchange=ev=>{ 일보옆시트=ev.target.value; $('dayBox').scrollTop=0; 일보옆그리기(); };
