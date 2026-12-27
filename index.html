@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261227-58)</title>
+<title>노선 배차 (20261227-59)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -270,7 +270,7 @@ input.고름::selection{background:transparent}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261227-58</small></h1>
+<h1>노선 배차 <small>버전 20261227-59</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -2720,7 +2720,18 @@ $('gutter').onpointerdown=ev=>{
   g.onpointermove=m=>{ const r=$('pair').getBoundingClientRect(); 폭정하기((m.clientX-r.left)/r.width*100); 머리놓기(); };
   g.onpointerup=()=>{ g.onpointermove=null; 틀적용(); 여유맞춤(); 날짜맞춤($('mainBox'),$('sideBox')); };
 };
-window.addEventListener('resize',()=>{ if(DB) 다시그리기(); });
+// 화면 크기가 바뀌면 표를 다시 그립니다.
+// 단, 폰에서 칸을 고른 상태라면 다시 그리지 않습니다 (자판이 오르내리며 화면 높이가 바뀌는데,
+// 이때 새로 그리면 입력 칸이 사라져 자판이 바로 닫힙니다)
+window.addEventListener('resize',()=>{
+  if(!DB) return;
+  if(matchMedia('(hover: none)').matches&&편집){
+    // 자판에 가려지지 않게 고치는 칸이 보이도록 옮깁니다
+    if(편집.입력.inputMode!=='none') 편집.td.scrollIntoView({block:'nearest',inline:'nearest'});
+    return;
+  }
+  다시그리기();
+});
 
 메인그리기();
 </script>
