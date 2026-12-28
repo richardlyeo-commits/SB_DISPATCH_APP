@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>노선 배차 (20261228-63)</title>
+<title>노선 배차 (20261228-64)</title>
 <!-- 엑셀 파일을 읽어 주는 공개 도구(SheetJS). 인터넷 연결이 필요합니다 -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -101,9 +101,9 @@ td,th{border:1px solid #888;text-align:center;padding:2px 4px;white-space:nowrap
 /* ▼ 인쇄 높이를 잴 때만 쓰는 모양 */
 #sheet.재기{width:680px} #sheet.재기 table.list{width:680px} #sheet.재기 .noprint,#sheet.재기 col.x{display:none}
 /* ▼ 일보 맨 아래 휴무·기타 명단 (이름이 많으면 다음 줄로 넘어갑니다) */
-#sheet table.off{width:680px;margin:0 0 6px}
-#sheet table.off td{font-size:13px;white-space:normal;line-height:1.35;height:auto;padding:2px 4px;text-align:left}
-#sheet table.off td.h{text-align:center;font-weight:bold}
+/* 오전 칸 안의 휴무·기타 명단 줄 */
+#sheet td.offh{text-align:center;font-weight:bold;font-size:13px}
+#sheet td.offn{font-size:12px;white-space:normal;line-height:1.25;height:auto;padding:1px 4px;text-align:left}
 #sheet .foot{width:680px;text-align:right;font-weight:bold;padding-right:14px;box-sizing:border-box}
 #sheet select.two{font-size:10.5px;letter-spacing:-.5px}   /* 두 사람 이름은 작게 */
 /* ▼ 성명 칸: 목록의 긴 설명 때문에 칸 밖으로 밀리지 않게 폭을 칸에 맞춥니다(width:100%) */
@@ -305,7 +305,7 @@ table.ro td,table.ro th{padding:1px 4px}
 </head>
 <body>
 <div id="head">
-<h1>노선 배차 <small>버전 20261228-63</small></h1>
+<h1>노선 배차 <small>버전 20261228-64</small></h1>
 <div class="bar">
  <label>① 엑셀 불러오기 <input type="file" id="file" multiple accept=".xlsm,.xlsx,.xlsb"></label>
  <button id="slim">▲ 메뉴 접기</button>
@@ -1208,6 +1208,9 @@ function 일보그리기(){
     // 그날 이 노선의 검사 차량은 예비차량 아랫줄에
     const 검=반==='오전'?그날검사(날,DB.노선||DB.시트명.split('_')[0]):'';
     if(검) 줄.push(`<td class="no"></td><td></td><td></td><td class="insp" colspan="${수}">${e(검)}</td><td class="edge"></td><td class="edge end"></td>`);
+    // 휴무·기타 기사 명단은 오전의 빈 줄에 넣습니다 (이름은 휴무그리기가 채웁니다)
+    if(반==='오전'&&DB.날들.some(x=>x.날===날)) [['offA','휴무'],['offB','기타']].forEach(([id,제목])=>
+      줄.push(`<td class="offh" colspan="2">${제목}</td><td class="offn edge end" colspan="${3+수}" id="${id}"></td>`));
     while(줄.length<15) 줄.push(빈줄);       // 엑셀처럼 15줄
     const 바뀜=k=>지금[반][k]?.바뀜?'chg':'';
     return `<table class="list">${열([39,36,86,77,...번호.map(()=>폭),357-폭*수,85,30]).replace(/<col style="width:30px">/,'<col class="x" style="width:30px">')}
@@ -1220,7 +1223,7 @@ function 일보그리기(){
   $('sheet').innerHTML=`<table class="top">${열([39,36,86,77,174,92,46,46,84])}
     <tr><td class="t1" colspan="4"></td><td class="t1"><span class="title">배차일보</span></td><td class="t1"></td><td class="sg t1">주 임</td><td class="sg t1">소 장</td><td class="sg t1">팀 장</td></tr>
     <tr><td class="t2" colspan="2"></td><td class="t2 route">${e(노선)}</td><td class="t2"></td><td class="t2 day">${날짜글}</td><td class="t2"></td><td class="sg t2"></td><td class="sg t2"></td><td class="sg t2"></td></tr></table>`
-    +표('오전')+표('오후')+`<table class="off" id="offList"></table><div class="foot">${날짜글}</div>`;
+    +표('오전')+표('오후')+`<div class="foot">${날짜글}</div>`;
   색표시();
   중복표시();
   휴무그리기();
@@ -1250,14 +1253,12 @@ function 휴무나누기(날){
   });
   return {휴무,기타};
 }
-// 명단을 일보 아래 표에 적습니다
+// 명단을 오전 칸의 '휴무'·'기타' 줄에 적습니다
 function 휴무그리기(){
-  const 표=$('offList'); if(!표||!지금) return;
-  const 날=$('date').value;
-  if(!DB.날들.some(x=>x.날===날)){ 표.innerHTML=''; return; }   // 메인시트에 없는 날짜는 적지 않습니다
-  const {휴무,기타}=휴무나누기(날);
-  const 줄=(제목,명단)=>`<tr><td class="h">${제목}</td><td>${e(명단.join(', '))}</td></tr>`;
-  표.innerHTML='<colgroup><col style="width:75px"><col></colgroup>'+줄('휴무',휴무)+줄('기타',기타);
+  if(!지금||!$('offA')) return;            // 메인시트에 없는 날짜는 줄을 만들지 않습니다
+  const {휴무,기타}=휴무나누기($('date').value);
+  $('offA').textContent=휴무.join(', ');
+  $('offB').textContent=기타.join(', ');
 }
 
 /* ───── 중복 배정 막기 ─────
